@@ -5,9 +5,9 @@
     "buildCommand": "bun run build",
     "outputDirectory": "dist",
     "routes": [
-        {
-            "src": "/api/(.*)",
-            "dest": "https://background-hansen-automatic-metallic.trycloudflare.com/api/$1",
+           {
+             "src": "/api/(.*)",
+             "dest": "https://cardiovascular-fairly-florist-protecting.trycloudflare.com/api/$1",
             "headers": {
                 "x-vercel-enable-rewrite-caching": "0",
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
