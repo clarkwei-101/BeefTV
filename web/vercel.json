@@ -7,7 +7,7 @@
     "routes": [
         {
             "src": "/api/(.*)",
-            "dest": "https://arrive-merchant-arbor-robbie.trycloudflare.com/api/$1",
+            "dest": "https://background-hansen-automatic-metallic.trycloudflare.com/api/$1",
             "headers": {
                 "x-vercel-enable-rewrite-caching": "0",
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
