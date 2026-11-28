@@ -4,27 +4,22 @@
     "installCommand": "cd web && bun install --frozen-lockfile",
     "buildCommand": "cd web && bun run build",
     "outputDirectory": "web/dist",
+    "build": {
+        "env": {
+            "VITE_API_BASE_URL": "$VITE_API_BASE_URL"
+        }
+    },
     "routes": [
         {
             "src": "/api/(.*)",
-            "dest": "https://bogged-scoff-compare.ngrok-free.dev/api/$1",
+            "dest": "https://insured-climate-collectible-robin.trycloudflare.com/api/$1",
             "headers": {
                 "x-vercel-enable-rewrite-caching": "0",
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "Vercel-CDN-Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "CDN-Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "x-vercel-cache": "0"
-            },
-            "transforms": [
-                {
-                    "type": "request.headers",
-                    "op": "set",
-                    "target": {
-                        "key": "ngrok-skip-browser-warning"
-                    },
-                    "args": "1"
-                }
-            ]
+            }
         },
         {
             "src": "/build-stamp.json",
@@ -73,8 +68,56 @@
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "Vercel-CDN-Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "CDN-Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-                "x-vercel-cache": "0"
+                "x-vercel-cache": "0",
+                "X-Content-Type-Options": "nosniff"
             }
+        }
+    ],
+    "headers": [
+        {
+            "source": "/static/(.*)",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "public, max-age=31536000, immutable"
+                }
+            ]
+        },
+        {
+            "source": "/build/(.*)",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "public, max-age=31536000, immutable"
+                }
+            ]
+        },
+        {
+            "source": "/build-stamp.json",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store, no-cache, must-revalidate, max-age=0"
+                }
+            ]
+        },
+        {
+            "source": "/index.html",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store, no-cache, must-revalidate, max-age=0"
+                }
+            ]
+        },
+        {
+            "source": "/(.*)",
+            "headers": [
+                {
+                    "key": "X-Content-Type-Options",
+                    "value": "nosniff"
+                }
+            ]
         }
     ]
 }
