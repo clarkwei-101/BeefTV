@@ -20,10 +20,10 @@ func TestCLIAndMCPAgainstIsolatedIntegratedRuntime(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds CLI and starts isolated loopback service")
 	}
-	for _, key := range []string{"BEEFTV_CLIENT_ID", "BEEFTV_CLIENT_TOKEN", "BEEFTV_DESKTOP_TOKEN", "BEEFTV_AGENT_API_KEY", "BEEFTV_AGENT_HOST_TOKEN"} {
+	for _, key := range []string{"CLARKWEITV_CLIENT_ID", "CLARKWEITV_CLIENT_TOKEN", "CLARKWEITV_DESKTOP_TOKEN", "CLARKWEITV_AGENT_API_KEY", "CLARKWEITV_AGENT_HOST_TOKEN"} {
 		t.Setenv(key, "")
 	}
-	bin := filepath.Join(t.TempDir(), "beeftv")
+	bin := filepath.Join(t.TempDir(), "clarkwei")
 	if stdruntime.GOOS == "windows" {
 		bin += ".exe"
 	}
@@ -31,7 +31,7 @@ func TestCLIAndMCPAgainstIsolatedIntegratedRuntime(t *testing.T) {
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build CLI: %v %s", err, output)
 	}
-	t.Setenv("BEEFTV_BIN", bin)
+	t.Setenv("CLARKWEITV_BIN", bin)
 	dataDir := t.TempDir()
 	var runtime *bootstrap.Runtime
 	start := func() {
@@ -44,12 +44,12 @@ func TestCLIAndMCPAgainstIsolatedIntegratedRuntime(t *testing.T) {
 		if err := runtime.Start(); err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("BEEFTV_BASE_URL", runtime.BaseURL())
+		t.Setenv("CLARKWEITV_BASE_URL", runtime.BaseURL())
 		owner, err := agentops.EnsureOwnerToken(dataDir)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("BEEFTV_OWNER_TOKEN", owner)
+		t.Setenv("CLARKWEITV_OWNER_TOKEN", owner)
 	}
 	stop := func() {
 		t.Helper()

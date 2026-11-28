@@ -10,6 +10,7 @@ import { normalizeVideoDuration, normalizeVideoResolution } from "@/lib/video-ge
 import { defaultModelCapabilityConfig, workflowFieldRole, workflowFieldSafeToOverride, workflowVideoFieldsFromJson, type ModelCapabilityConfig } from "@/lib/model-capabilities";
 import { useUserStore } from "@/stores/use-user-store";
 import type { CapabilitySpec } from "@/services/api/logical-models";
+import { getBackendUrl } from "@/lib/api-config";
 
 export type ApiCallFormat = "openai" | "gemini" | "claude";
 export type ChannelInterfaceType = ModelProtocol;
@@ -609,7 +610,7 @@ export function channelHasManagedBeefAPICredential(channel: Pick<ModelChannel, "
 }
 
 // Local / loopback / private-LAN base URLs (e.g. http://127.0.0.1:8198, http://192.168.x.x:8188)
-// do not require an API key — the network boundary itself is the trust boundary. The BeefTV
+// do not require an API key — the network boundary itself is the trust boundary. The clarkweiTV
 // backend is local-first, so every channel the desktop dev script provisions (start.sh's
 // configure_channels) is exactly this shape; without this carve-out `isAiConfigReady` returns
 // false for every local channel and the canvas generation executor immediately redirects to
@@ -1154,9 +1155,7 @@ export function buildApiUrl(baseUrl: string, path: string) {
 export function resolveBackendApiUrl(value: string) {
     const url = value.trim();
     if (!url.startsWith("/api/")) return url;
-    const backendBaseUrl = String(import.meta.env.VITE_CANVAS_BACKEND_URL || "/api")
-        .trim()
-        .replace(/\/+$/, "");
+    const backendBaseUrl = getBackendUrl();
     return backendBaseUrl === "/api" ? url : `${backendBaseUrl}${url.slice("/api".length)}`;
 }
 

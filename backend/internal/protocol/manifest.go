@@ -242,8 +242,29 @@ func loadDeclarativeManifestProvider(manifest Manifest, index int) (Adapter, err
 	return manifestAdapter{manifest: manifest}, nil
 }
 
+// supportedManifestAPIVersions lists the accepted manifest apiVersion values.
+//
+// The canonical namespace is `clarkwei.plugin/v1` / `v2`. The legacy
+// `beeftv.plugin/*` names are still accepted so packages uploaded by an
+// older build keep installing while the rename rolls out; new packages must
+// declare the canonical namespace.
+//
+// A plugin package is a load-bearing artifact the user installed. Renaming
+// the namespace must not make an installed package unloadable, so the
+// acceptance set has to be changed together with every package on disk and
+// every apiVersion the backend emits.
+//
+// Do NOT collapse this to a single namespace without also converting every
+// installed package on disk and every apiVersion the backend emits.
+var supportedManifestAPIVersions = map[string]bool{
+	"clarkwei.plugin/v1": true,
+	"clarkwei.plugin/v2": true,
+	"beeftv.plugin/v1":   true,
+	"beeftv.plugin/v2":   true,
+}
+
 func ValidateManifest(manifest Manifest) error {
-	if version := strings.TrimSpace(manifest.APIVersion); version != "beeftv.plugin/v1" && version != "beeftv.plugin/v2" {
+	if version := strings.TrimSpace(manifest.APIVersion); !supportedManifestAPIVersions[version] {
 		return fmt.Errorf("unsupported protocol manifest apiVersion %q", manifest.APIVersion)
 	}
 	if strings.TrimSpace(manifest.Metadata.ID) == "" || strings.TrimSpace(manifest.Metadata.Version) == "" {

@@ -1,4 +1,5 @@
 import { registerPlugin } from "@/lib/plugins/plugin-registry";
+import { PLUGIN_API_VERSION_V2 } from "@/lib/plugins/plugin-types";
 import type { PluginManifestV2, RegisteredPlugin } from "@/lib/plugins/plugin-types";
 import { registerEditorSlot } from "@/lib/plugins/editor-slot-registry";
 import { EditorTimelinePanel } from "./editor-timeline-panel";
@@ -13,12 +14,12 @@ import { EditorAiAssistant } from "./editor-ai-assistant";
 export const EDITOR_SHELL_PLUGIN_ID = "editor-shell";
 
 const manifest: PluginManifestV2 = {
-    apiVersion: "beeftv.plugin/v2",
+    apiVersion: PLUGIN_API_VERSION_V2,
     id: EDITOR_SHELL_PLUGIN_ID,
     name: "剪辑工作台",
     version: "0.1.0",
     description: "注册时间线、预览、检查器、素材、字幕、转写、导出和 AI 编辑八个工作台插槽。",
-    author: "BeefTV 团队",
+    author: "clarkweiTV 团队",
     surfaces: ["fullscreen"],
     permissions: ["timeline.read", "timeline.command", "export.run"],
     trusted: true,

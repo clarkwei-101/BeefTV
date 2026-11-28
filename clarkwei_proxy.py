@@ -1,5 +1,5 @@
 """
-OpenAI-Compatible Model Bridge for BeefTV.
+OpenAI-Compatible Model Bridge for clarkweiTV.
 
 Fans a single OpenAI-shaped endpoint out over every model the workstation owns,
 split across two machines:
@@ -10,7 +10,7 @@ split across two machines:
     second ComfyUI for image work when the DGX queue is busy.
 
 Usage:
-    python beeftv_proxy.py
+    python clarkwei_proxy.py
 
 Endpoints:
     POST /v1/chat/completions     → text routing, or video generation
@@ -49,44 +49,45 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-log = logging.getLogger("beeftv-proxy")
+log = logging.getLogger("clarkwei-proxy")
 
 # ── Configuration ────────────────────────────────────────────────────────────────
-COMFY_HOST = os.environ.get("BEEFTV_DGX_COMFY", "http://192.168.1.193:8188")
-PORT = int(os.environ.get("BEEFTV_PROXY_PORT", "8198"))
+COMFY_HOST = os.environ.get("CLARKWEITV_DGX_COMFY", "http://192.168.1.193:8188")
+PORT = int(os.environ.get("CLARKWEITV_PROXY_PORT", "8198"))
 # Listen address. macOS default to IPv4: a "::" dual-stack listener can refuse
 # IPv4 connections (curl http://127.0.0.1:8198/health -> Connection refused)
 # once the asyncio task pool is saturated.
-LISTEN = os.environ.get("BEEFTV_PROXY_LISTEN", "0.0.0.0")
+LISTEN = os.environ.get("CLARKWEITV_PROXY_LISTEN", "0.0.0.0")
 # The base URL handed back to callers for generated media. Override when the
-# BeefTV web app is opened from a machine other than this one.
+# clarkweiTV web app is opened from a machine other than this one.
 #
 # Must be an IPv4 literal, NOT "localhost": Go resolves "localhost" to ::1
 # first, and the backend then fails with
 #   dial tcp [::1]:8198: connect: connection refused
 # when it downloads the media URL we hand back.
-PUBLIC_BASE = os.environ.get("BEEFTV_PROXY_PUBLIC_BASE", f"http://127.0.0.1:{PORT}")
+PUBLIC_BASE = os.environ.get("CLARKWEITV_PROXY_PUBLIC_BASE", f"http://127.0.0.1:{PORT}")
 # Shared secret for proxy authentication. If set, every /v1/* request must carry
-# this value in the X-Beeftv-Token header. Leave blank to disable (dev only).
-PROXY_TOKEN = os.environ.get("BEEFTV_PROXY_TOKEN", "")
+# this value in the X-Clarkwei-Token header (the legacy X-Beeftv-Token is also
+# accepted). Leave blank to disable (dev only).
+PROXY_TOKEN = os.environ.get("CLARKWEITV_PROXY_TOKEN", "")
 # Allowed browser origins for CORS. Commas-separated list. Defaults to localhost
 # for development; set to your public tunnel origin for production.
 ALLOWED_ORIGINS = [
     o.strip()
-    for o in os.environ.get("BEEFTV_PROXY_ALLOWED_ORIGINS", "").split(",")
+    for o in os.environ.get("CLARKWEITV_PROXY_ALLOWED_ORIGINS", "").split(",")
     if o.strip()
 ] or ["http://localhost:3000", "http://localhost:5173"]
 
 # ── Text routing ────────────────────────────────────────────────────────────────
 # ALL text goes to the Mac's Ollama (qwen3:8b). The DGX is reserved for
 # ComfyUI image/video — no DeepSeek leg (removed 2026-10-26, DS4 decommissioned).
-OLLAMA_URL = os.environ.get("BEEFTV_OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.environ.get("BEEFTV_OLLAMA_MODEL", "qwen3:8b")
-OLLAMA_TIMEOUT = int(os.environ.get("BEEFTV_OLLAMA_TIMEOUT", "180"))
+OLLAMA_URL = os.environ.get("CLARKWEITV_OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.environ.get("CLARKWEITV_OLLAMA_MODEL", "qwen3:8b")
+OLLAMA_TIMEOUT = int(os.environ.get("CLARKWEITV_OLLAMA_TIMEOUT", "180"))
 
 # ── Speech routing ──────────────────────────────────────────────────────────────
 PIPER_BIN = os.environ.get(
-    "BEEFTV_PIPER_BIN",
+    "CLARKWEITV_PIPER_BIN",
     os.path.expanduser(
         "~/Library/Application Support/com.pollen-robotics.reachy-mini"
         "/apps_venv/bin/piper"
@@ -94,15 +95,15 @@ PIPER_BIN = os.environ.get(
 )
 PIPER_VOICE_DIR = Path(
     os.environ.get(
-        "BEEFTV_PIPER_VOICE_DIR",
+        "CLARKWEITV_PIPER_VOICE_DIR",
         os.path.expanduser(
             "~/Library/Application Support/com.pollen-robotics.reachy-mini"
             "/apps_venv/lib/python3.12/site-packages/reachy_voice_agent/models/piper"
         ),
     )
 )
-DEFAULT_VOICE = os.environ.get("BEEFTV_DEFAULT_VOICE", "zh_CN-huayan-medium")
-FFMPEG_BIN = os.environ.get("BEEFTV_FFMPEG", "ffmpeg")
+DEFAULT_VOICE = os.environ.get("CLARKWEITV_DEFAULT_VOICE", "zh_CN-huayan-medium")
+FFMPEG_BIN = os.environ.get("CLARKWEITV_FFMPEG", "ffmpeg")
 # 常驻代理由 launchd 拉起时 PATH 只有系统目录，Homebrew 的 ffmpeg 不在其中，
 # shutil.which("ffmpeg") 会返回 None，语音合成就会报 "ffmpeg is not installed"。
 FFMPEG_FALLBACK_PATHS = (
@@ -131,7 +132,7 @@ def resolve_ffmpeg() -> "str | None":
 # run forced offline. Piper also writes g2pW into its working directory, which
 # is why it gets an explicit cwd instead of inheriting the server's.
 PIPER_CACHE_DIR = Path(
-    os.environ.get("BEEFTV_PIPER_CACHE", os.path.expanduser("~/.cache/beeftv-piper"))
+    os.environ.get("CLARKWEITV_PIPER_CACHE", os.path.expanduser("~/.cache/clarkwei-piper"))
 )
 PIPER_ENV = {
     **os.environ,
@@ -150,7 +151,7 @@ FLUX_CLIP = "clip_l.safetensors"
 FLUX_T5 = "t5xxl_fp8_e4m3fn.safetensors"
 FLUX_VAE = "ae.safetensors"
 SDXL_CHECKPOINT = "sdxl_base_1.0.safetensors"
-DEFAULT_IMAGE_MODEL = os.environ.get("BEEFTV_IMAGE_MODEL", "flux-schnell")
+DEFAULT_IMAGE_MODEL = os.environ.get("CLARKWEITV_IMAGE_MODEL", "flux-schnell")
 
 
 # ── Env helpers ─────────────────────────────────────────────────────────────────
@@ -183,14 +184,14 @@ def _env_flag(name: str) -> bool:
 # Guessing wrong is expensive: a missing checkpoint fails later inside
 # UNETLoader and turns every render into a confusing load error. So the choice
 # is not probed, it is declared by whoever owns the files -- set
-# BEEFTV_H3_UNET, and deploy/scripts/ does this from the DGX side where the
+# CLARKWEITV_H3_UNET, and deploy/scripts/ does this from the DGX side where the
 # files are actually visible. Absent that, stay on the known-good int8 build.
 H3_UNET_INT8 = "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
 H3_UNET_FP8 = "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
 
 
 # ── FastAPI App ───────────────────────────────────────────────────────────────
-app = FastAPI(title="BeefTV ComfyUI Proxy", version="1.0.0")
+app = FastAPI(title="clarkweiTV ComfyUI Proxy", version="1.0.0")
 
 
 @app.exception_handler(RequestValidationError)
@@ -239,8 +240,9 @@ def _jsonable_errors(errors: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 async def auth_and_cors_middleware(request: Request, call_next):
     """Gate /v1/* with token auth and tighten CORS origins.
 
-    • Token auth: if BEEFTV_PROXY_TOKEN is set, every /v1/* request must carry
-      X-Beeftv-Token: <token>. Requests without the header (or with a wrong
+    • Token auth: if CLARKWEITV_PROXY_TOKEN is set, every /v1/* request must carry
+      X-Clarkwei-Token: <token> (the legacy X-Beeftv-Token header also works).
+      Requests without the header (or with a wrong
       value) get 401. /health and /view bypass token auth so the health-check
       and media-serving endpoints are still reachable.
 
@@ -252,11 +254,13 @@ async def auth_and_cors_middleware(request: Request, call_next):
 
     # ── Token auth for /v1/* ──
     # Accept either:
-    #   • X-Beeftv-Token: <token>       (simple header, browser-friendly)
-    #   • Authorization: Bearer <token> (standard OAuth 2.0 form; used by Go backend)
+    #   • X-Clarkwei-Token: <token>       (simple header, browser-friendly)
+    #   • X-Beeftv-Token: <token>         (legacy header, still accepted)
+    #   • Authorization: Bearer <token>   (standard OAuth 2.0 form; used by Go backend)
     if path.startswith("/v1/") and PROXY_TOKEN:
         provided = (
-            request.headers.get("x-beeftv-token", "").strip()
+            request.headers.get("x-clarkwei-token", "").strip()
+            or request.headers.get("x-beeftv-token", "").strip()
             or request.headers.get("authorization", "").removeprefix("Bearer ").strip()
         )
         if not provided or not secrets.compare_digest(provided, PROXY_TOKEN):
@@ -275,7 +279,7 @@ async def auth_and_cors_middleware(request: Request, call_next):
         response.headers["Access-Control-Allow-Credentials"] = "true"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = (
-            "Content-Type, Authorization, X-Beeftv-Token"
+            "Content-Type, Authorization, X-Clarkwei-Token, X-Beeftv-Token"
         )
 
     # Block framing to prevent clickjacking on the media-view endpoint.
@@ -559,7 +563,7 @@ def build_minimax_h3_workflow(
     shift_video: float = 12.0,
     shift_audio: float = 3.0,
     turbo_mode: str = "4step",
-    filename_prefix: str = "video/BeefTV",
+    filename_prefix: str = "video/clarkweiTV",
     images: Optional[List[str]] = None,
 ) -> dict:
     """Build the MiniMax H3 T2V workflow JSON for ComfyUI.
@@ -610,9 +614,9 @@ def build_minimax_h3_workflow(
     # produces real video — a silently-degraded encoder looks like a working
     # render with wrong conditioning.
     clip_name = os.environ.get(
-        "BEEFTV_H3_CLIP", "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
+        "CLARKWEITV_H3_CLIP", "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
     )
-    unet_name = os.environ.get("BEEFTV_H3_UNET", H3_UNET_INT8)
+    unet_name = os.environ.get("CLARKWEITV_H3_UNET", H3_UNET_INT8)
     nodes: Dict[str, Any] = {
         "1": {
             "class_type": "UNETLoader",
@@ -669,10 +673,10 @@ def build_minimax_h3_workflow(
     # Both are opt-in because each trades output fidelity or first-render
     # latency for throughput, and both are inserted on the *model* edge only,
     # so the conditioning and VAE paths are untouched.
-    cache_threshold = _env_float("BEEFTV_H3_EASYCACHE_THRESHOLD", 0.0)
+    cache_threshold = _env_float("CLARKWEITV_H3_EASYCACHE_THRESHOLD", 0.0)
     if (
         cache_threshold > 0
-        and not _env_flag("BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS")
+        and not _env_flag("CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS")
     ):
         # EasyCache reuses a previous step's residual when the measured change
         # rate stays under the threshold. It is a sampler-level node, so it has
@@ -691,10 +695,10 @@ def build_minimax_h3_workflow(
         # silently enabling EasyCache would ship a video that looks fine and
         # sounds wrong. Refuse unless the caller explicitly acknowledges it.
         log.warning(
-            "Ignoring BEEFTV_H3_EASYCACHE_THRESHOLD=%s: EasyCache corrupts the "
+            "Ignoring CLARKWEITV_H3_EASYCACHE_THRESHOLD=%s: EasyCache corrupts the "
             "H3 audio branch (RMS ~0.50 on music prompts) while video quality "
             "stays near-identical, so the damage is invisible in review. Set "
-            "BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1 to force it anyway.",
+            "CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1 to force it anyway.",
             cache_threshold,
         )
         cache_threshold = 0.0
@@ -705,14 +709,14 @@ def build_minimax_h3_workflow(
             "inputs": {
                 "model": model_for_guider,
                 "reuse_threshold": cache_threshold,
-                "start_percent": _env_float("BEEFTV_H3_EASYCACHE_START", 0.15),
-                "end_percent": _env_float("BEEFTV_H3_EASYCACHE_END", 0.95),
+                "start_percent": _env_float("CLARKWEITV_H3_EASYCACHE_START", 0.15),
+                "end_percent": _env_float("CLARKWEITV_H3_EASYCACHE_END", 0.95),
                 "verbose": False,
             },
         }
         model_for_guider = ["20", 0]
 
-    if _env_flag("BEEFTV_H3_TORCH_COMPILE"):
+    if _env_flag("CLARKWEITV_H3_TORCH_COMPILE"):
         # Inductor compiles the DiT block graph once and reuses it. The first
         # render pays a multi-minute compile, which is why it stays opt-in.
         nodes["21"] = {
@@ -1319,7 +1323,7 @@ async def build_image_workflow_async(
     model_id = (model or DEFAULT_IMAGE_MODEL).lower()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     mode = "img2img" if init_image else "txt2img"
-    prefix = f"image/BeefTV-{mode}-{stamp}"
+    prefix = f"image/clarkweiTV-{mode}-{stamp}"
 
     wants_flux = "flux" in model_id
     wants_sdxl = "sdxl" in model_id
@@ -1633,7 +1637,7 @@ async def piper_synthesize(req: SpeechRequest) -> tuple[bytes, str]:
 
     out_fmt = (req.response_format or "wav").lower()
     PIPER_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    workdir = Path(tempfile.mkdtemp(prefix="beeftv-tts-", dir=str(PIPER_CACHE_DIR)))
+    workdir = Path(tempfile.mkdtemp(prefix="clarkwei-tts-", dir=str(PIPER_CACHE_DIR)))
     wav_path = workdir / "out.wav"
     try:
         # Piper has no native pitch control; `length_scale` is the inverse of
@@ -1680,7 +1684,7 @@ async def ffmpeg_convert(src: Path, fmt: str, volume: float, workdir: Path) -> b
     if ffmpeg is None:
         raise RuntimeError(
             f"{FFMPEG_BIN} is not installed; cannot produce {fmt} "
-            "(set BEEFTV_FFMPEG to an absolute path)"
+            "(set CLARKWEITV_FFMPEG to an absolute path)"
         )
     dest = workdir / f"out.{fmt}"
     cmd = [ffmpeg, "-y", "-i", str(src), "-af", f"volume={max(0.0, volume):.2f}", str(dest)]
@@ -1866,7 +1870,7 @@ async def ollama_chat(req: ChatCompletionRequest) -> Dict[str, Any]:
             "completion_tokens": data.get("eval_count", 0),
             "total_tokens": data.get("prompt_eval_count", 0) + data.get("eval_count", 0),
         },
-        # ``x-beeftv-backend`` is set on the response header by the route
+        # ``x-clarkwei-backend`` is set on the response header by the route
         # handler, not on the body — OpenAI-compatible clients (LiteLLM,
         # LangChain) reject unknown top-level body keys.
     }
@@ -1875,7 +1879,7 @@ async def ollama_chat(req: ChatCompletionRequest) -> Dict[str, Any]:
 async def ollama_chat_with_label(req: ChatCompletionRequest) -> tuple[Dict[str, Any], str]:
     """Run ``ollama_chat`` and return ``(response, backend_label)``.
 
-    The label is meant to be sent as the ``x-beeftv-backend`` response header
+    The label is meant to be sent as the ``x-clarkwei-backend`` response header
     so callers can tell which leg served a request without polluting the
     OpenAI-shaped response body.
     """
@@ -1888,7 +1892,7 @@ async def _text_sse_stream(req, backend):
     The previous implementation only streamed for video models, and any text
     request with stream=true silently fell back to a buffered response. This
     generator bridges Ollama (NDJSON) into the single OpenAI SSE shape that
-    the BeefTV web client expects.
+    the clarkweiTV web client expects.
     """
     completion_id = f"chatcmpl-{uuid.uuid4().hex[:8]}"
     created = int(datetime.now().timestamp())
@@ -2074,7 +2078,7 @@ async def view_output(request: Request):
     """
     Stream a generated file straight through from ComfyUI.
 
-    The BeefTV web app sits on a different origin than the DGX ComfyUI, so the
+    The clarkweiTV web app sits on a different origin than the DGX ComfyUI, so the
     browser cannot always load DGX-hosted media directly. Serving the bytes from
     this bridge keeps a single reachable origin for the frontend.
     """
@@ -2162,7 +2166,7 @@ async def image_generations(req: ImageRequest):
 async def image_edits(request: Request):
     """Image-to-image. Accepts the OpenAI multipart contract and a JSON body.
 
-    The BeefTV backend posts ``multipart/form-data`` here — one ``image`` part
+    The clarkweiTV backend posts ``multipart/form-data`` here — one ``image`` part
     per reference image plus an optional ``mask`` — because that is the OpenAI
     Images Edits contract. A JSON-only handler turned every such request into
     a 422, and before the validation handler was hardened into a 500 with a
@@ -2484,7 +2488,7 @@ async def chat_completions(req: ChatCompletionRequest):
                 headers={
                     "Cache-Control": "no-cache",
                     "X-Accel-Buffering": "no",
-                    "x-beeftv-backend": backend,
+                    "x-clarkwei-backend": backend,
                 },
             )
 
@@ -2496,7 +2500,7 @@ async def chat_completions(req: ChatCompletionRequest):
         # Surface which leg served the request as a response header. The body
         # stays exactly OpenAI-shaped so LiteLLM / LangChain do not choke on
         # unknown keys.
-        return JSONResponse(result, headers={"x-beeftv-backend": backend_label})
+        return JSONResponse(result, headers={"x-clarkwei-backend": backend_label})
 
     # ── Video routing ──
     # MiniMax H3 first-render loads ~22 GB of weights and can take 1-3 min
@@ -2575,7 +2579,7 @@ async def chat_completions(req: ChatCompletionRequest):
             shift_audio=req.shift_audio,
             turbo_mode=req.turbo,
             images=staged_images,
-            filename_prefix="video/BeefTV",
+            filename_prefix="video/clarkweiTV",
         )
 
         try:
@@ -2598,7 +2602,7 @@ async def chat_completions(req: ChatCompletionRequest):
                 headers={
                     "Cache-Control": "no-cache",
                     "X-Accel-Buffering": "no",
-                    "x-beeftv-backend": f"comfyui/{COMFY_HOST}",
+                    "x-clarkwei-backend": f"comfyui/{COMFY_HOST}",
                 },
             )
 
@@ -2615,7 +2619,7 @@ async def chat_completions(req: ChatCompletionRequest):
         return JSONResponse(
             body,
             status_code=202,
-            headers={"x-beeftv-backend": f"comfyui/{COMFY_HOST}"},
+            headers={"x-clarkwei-backend": f"comfyui/{COMFY_HOST}"},
         )
 
     # Extract prompt from last user message. The previous regex matched only
@@ -2671,7 +2675,7 @@ async def chat_completions(req: ChatCompletionRequest):
         shift_video=req.shift_video,
         shift_audio=req.shift_audio,
         turbo_mode=req.turbo,
-        filename_prefix="video/BeefTV",
+        filename_prefix="video/clarkweiTV",
     )
 
     try:
@@ -2928,7 +2932,7 @@ async def _submit_video_task(req: _NewAPIVideoRequest) -> str:
         steps=4,
         turbo_mode="4step",
         images=staged_images,
-        filename_prefix="video/BeefTV",
+        filename_prefix="video/clarkweiTV",
     )
 
     client_id = str(uuid.uuid4())
@@ -3035,6 +3039,6 @@ async def video_generation_status(task_id: str):
 if __name__ == "__main__":
     import uvicorn
 
-    log.info(f"Starting BeefTV ComfyUI Proxy on {LISTEN}:{PORT}")
+    log.info(f"Starting clarkweiTV ComfyUI Proxy on {LISTEN}:{PORT}")
     log.info(f"DGX Spark ComfyUI: {COMFY_HOST}")
     uvicorn.run(app, host=LISTEN, port=PORT, log_level="info")

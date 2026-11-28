@@ -1,0 +1,111 @@
+[
+  {
+    "variant": "pytorch",
+    "args": [
+      "--listen",
+      "0.0.0.0",
+      "--port",
+      "8188",
+      "--bf16-vae",
+      "--preview-method",
+      "auto",
+      "--reserve-vram",
+      "4"
+    ],
+    "tag": "measured",
+    "prompt_id": "b3065481-e802-4cf8-8714-97fad20fe929",
+    "duration_s": 60.8,
+    "status": "success",
+    "fully_cached": true,
+    "n_messages": 3,
+    "outputs": [
+      {
+        "filename": "BenchH3_00002_.mp4",
+        "subfolder": "video",
+        "type": "output",
+        "metadata": {
+          "kind": "video",
+          "width": 1344,
+          "height": 768,
+          "duration": 2.3333333333333335,
+          "fps": 24.0,
+          "frame_count": 56
+        }
+      }
+    ]
+  },
+  {
+    "variant": "sage",
+    "args": [
+      "--listen",
+      "0.0.0.0",
+      "--port",
+      "8188",
+      "--bf16-vae",
+      "--preview-method",
+      "auto",
+      "--reserve-vram",
+      "4",
+      "--use-sage-attention"
+    ],
+    "tag": "measured",
+    "prompt_id": "1881087b-f97d-42ab-8a25-f41afa724433",
+    "duration_s": 62.2,
+    "status": "success",
+    "fully_cached": true,
+    "n_messages": 3,
+    "outputs": [
+      {
+        "filename": "BenchH3_00004_.mp4",
+        "subfolder": "video",
+        "type": "output",
+        "metadata": {
+          "kind": "video",
+          "width": 1344,
+          "height": 768,
+          "duration": 2.3333333333333335,
+          "fps": 24.0,
+          "frame_count": 56
+        }
+      }
+    ]
+  },
+  {
+    "variant": "sage_fp8mm",
+    "args": [
+      "--listen",
+      "0.0.0.0",
+      "--port",
+      "8188",
+      "--bf16-vae",
+      "--preview-method",
+      "auto",
+      "--reserve-vram",
+      "4",
+      "--use-sage-attention",
+      "--fast",
+      "fp8_matrix_mult"
+    ],
+    "tag": "measured",
+    "prompt_id": "90d5d8f2-9cda-4e50-b85f-425cea653d42",
+    "duration_s": 62.5,
+    "status": "success",
+    "fully_cached": true,
+    "n_messages": 3,
+    "outputs": [
+      {
+        "filename": "BenchH3_00006_.mp4",
+        "subfolder": "video",
+        "type": "output",
+        "metadata": {
+          "kind": "video",
+          "width": 1344,
+          "height": 768,
+          "duration": 2.3333333333333335,
+          "fps": 24.0,
+          "frame_count": 56
+        }
+      }
+    ]
+  }
+]

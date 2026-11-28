@@ -46,7 +46,7 @@ export default function AgentsPage() {
 
     return (
         <WorkspacePage>
-            <PageHeader title="外部 Agent" description="让 Codex、Claude Code、Cursor 直接读取和修改你的 BeefTV 画布。" />
+            <PageHeader title="外部 Agent" description="让 Codex、Claude Code、Cursor 直接读取和修改你的 clarkweiTV 画布。" />
 
             {unsupported ? (
                 <EmptyState icon={Plug} title="当前版本还不支持" description="更新到新版本后就能在这里连接 Codex、Claude Code 和 Cursor。" />
@@ -108,7 +108,7 @@ export default function AgentsPage() {
                         <section aria-labelledby="agent-cli-title">
                             <h2 id="agent-cli-title" className="text-sm font-semibold">命令行工具</h2>
                             <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-[var(--r-md)] border border-border bg-surface px-4 py-4">
-                                <p className="text-xs leading-5 text-foreground/55">安装后可以在终端直接用 beeftv 命令。</p>
+                                <p className="text-xs leading-5 text-foreground/55">安装后可以在终端直接用 clarkwei 命令。</p>
                                 <p className="min-w-0 break-all rounded-md bg-surface-active px-3.5 py-2.5 text-[12px] leading-5 font-mono text-foreground/80">{cli.path}</p>
                                 <Button className="self-start" size="small" icon={<Terminal className="size-3.5" />} onClick={() => copyText(cli.installCommand)}>复制安装命令</Button>
                             </div>

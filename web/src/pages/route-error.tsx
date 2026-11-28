@@ -18,7 +18,7 @@ import { useNavigate, useRouteError } from "react-router";
 
 import { WorkspaceSignalIcon } from "@/components/ui/aceternity/workspace-signal-icon";
 
-const CHUNK_RELOAD_FLAG = "beeftv:chunk-reload";
+const CHUNK_RELOAD_FLAG = "clarkweitv:chunk-reload";
 const MAX_CHUNK_RELOADS = 2;
 
 /**

@@ -515,7 +515,7 @@ func TestEveryBuiltinHasDetailedDocumentation(t *testing.T) {
 }
 
 func TestImageResponseKeepsBase64AsDataURL(t *testing.T) {
-	adapter := officialPackageAdapter(t, "openai-images.beeftv-plugin", "openai-image")
+	adapter := officialPackageAdapter(t, "openai-images.clarkwei-plugin", "openai-image")
 	result, err := adapter.ParseCreate(context.Background(), []byte(`{"data":[{"b64_json":"aW1hZ2U="}]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -526,7 +526,7 @@ func TestImageResponseKeepsBase64AsDataURL(t *testing.T) {
 }
 
 func TestOpenAIImagesEditUsesMultipartInlineImageReferences(t *testing.T) {
-	adapter := officialPackageAdapter(t, "openai-images.beeftv-plugin", "openai-image")
+	adapter := officialPackageAdapter(t, "openai-images.clarkwei-plugin", "openai-image")
 	if adapter.Metadata().RequiresPublicMediaURLs {
 		t.Fatal("OpenAI Images edits must keep local resources inline for multipart upload")
 	}
@@ -563,8 +563,8 @@ func TestAsyncMediaPollKeepsResultKind(t *testing.T) {
 	cases := []struct {
 		packageName, id, payload, want string
 	}{
-		{"volcengine-jimeng-image.beeftv-plugin", "volcengine-jimeng-image", `{"data":{"status":"completed","image_urls":["https://cdn.example/image.png"]}}`, "image"},
-		{"async-audio.beeftv-plugin", "async-audio", `{"id":"audio-1","status":"completed","audio_url":"https://cdn.example/audio.mp3"}`, "audio"},
+		{"volcengine-jimeng-image.clarkwei-plugin", "volcengine-jimeng-image", `{"data":{"status":"completed","image_urls":["https://cdn.example/image.png"]}}`, "image"},
+		{"async-audio.clarkwei-plugin", "async-audio", `{"id":"audio-1","status":"completed","audio_url":"https://cdn.example/audio.mp3"}`, "audio"},
 		{"", "minimax-video", `{"task":{"id":"video-1","status":"succeeded","content":{"url":"https://cdn.example/video.mp4"}}}`, "video"},
 	}
 	for _, tc := range cases {
@@ -630,5 +630,91 @@ func TestGeminiVeoParsesLongRunningOperation(t *testing.T) {
 func TestAsyncMediaPollRejectsUnsupportedCapability(t *testing.T) {
 	if _, err := parseAsyncMediaPoll(PollContext{TaskID: "task-1"}, map[string]any{"status": "completed"}, CapabilityText); err == nil {
 		t.Fatal("text capability was accepted by async media parser")
+	}
+}
+
+// A reference that the backend hydrated from a local resource keeps the
+// backend-relative path it was submitted with ("/api/resources/<id>/file").
+// That path means nothing to the upstream model API, so it must never win
+// over the inlined data URL — otherwise the upstream receives a path it
+// cannot fetch and silently drops the reference.
+func TestMediaValuePrefersInlinedDataOverRelativeBackendPath(t *testing.T) {
+	cases := []struct {
+		name  string
+		media MediaReference
+		want  string
+	}{
+		{
+			name: "relative url with data url falls back to the data url",
+			media: MediaReference{
+				URL:     "/api/resources/res-1/file",
+				DataURL: "data:image/png;base64,AAAA",
+			},
+			want: "data:image/png;base64,AAAA",
+		},
+		{
+			name: "absolute url still wins over the data url",
+			media: MediaReference{
+				URL:     "https://cdn.example/ref.png",
+				DataURL: "data:image/png;base64,AAAA",
+			},
+			want: "https://cdn.example/ref.png",
+		},
+		{
+			name: "relative url alone is dropped so no unusable path is sent upstream",
+			media: MediaReference{
+				URL: "/api/resources/res-1/file",
+			},
+			want: "",
+		},
+		{
+			name: "data url alone is sent as-is",
+			media: MediaReference{
+				DataURL: "data:image/png;base64,AAAA",
+			},
+			want: "data:image/png;base64,AAAA",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := mediaValue(tc.media); got != tc.want {
+				t.Fatalf("mediaValue() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// End-to-end through the adapter: the newapi-channel-2 request body must
+// carry the inlined reference bytes, never the backend-relative path.
+func TestNewAPIVideoRequestSendsInlinedReference(t *testing.T) {
+	adapter, ok := Builtins().Get("newapi-channel-2")
+	if !ok {
+		t.Fatal("adapter missing")
+	}
+	spec, err := adapter.BuildCreate(context.Background(), RequestContext{Request: GenerationRequest{
+		Model:  "wan-2.2-i2v",
+		Prompt: "a clip",
+		Images: []MediaReference{{
+			Role:    "first_frame",
+			URL:     "/api/resources/res-1/file",
+			DataURL: "data:image/png;base64,AAAA",
+		}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, ok := spec.Body.(map[string]any)
+	if !ok {
+		t.Fatalf("spec.Body = %#v, want map[string]any", spec.Body)
+	}
+	urls, ok := body["image_urls"].([]string)
+	if !ok {
+		t.Fatalf("image_urls = %#v, want []string", body["image_urls"])
+	}
+	if len(urls) != 1 {
+		t.Fatalf("image_urls = %#v, want exactly one entry", urls)
+	}
+	if urls[0] != "data:image/png;base64,AAAA" {
+		t.Fatalf("image_urls[0] = %q, want the inlined data URL", urls[0])
 	}
 }

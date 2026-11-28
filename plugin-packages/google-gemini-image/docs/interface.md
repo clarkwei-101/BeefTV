@@ -88,11 +88,11 @@ imageSize 只映射 1K/2K/4K；未知质量值（如视频清晰度 720）必须
 
 ```json
 {
-  "apiVersion": "beeftv.plugin/v2",
+  "apiVersion": "clarkwei.plugin/v2",
   "id": "google-gemini-image",
   "name": "Google Gemini Image",
   "version": "2.0.0",
-  "author": "BeefTV Contributors",
+  "author": "clarkweiTV Contributors",
   "description": "Google Gemini Image 独立请求协议插件。",
   "documentation": "<当前插件的完整 documentation，由 README.md 与 docs/interface.md 拼接而成；为避免 JSON 递归，此处不重复展开正文。>",
   "permissions": [

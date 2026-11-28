@@ -7,7 +7,7 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 import { TURN_ENTRY_TYPE, createSessionStore } from './session-owner.mjs';
 
 function scratchStore() {
-  const root = mkdtempSync(join(tmpdir(), 'beeftv-session-owner-'));
+  const root = mkdtempSync(join(tmpdir(), 'clarkwei-session-owner-'));
   const store = createSessionStore({
     sessionRoot: join(root, 'sessions'),
     workspaceRoot: join(root, 'workspace'),
@@ -296,7 +296,7 @@ describe('画布预约、指针回滚与 chat 占位', () => {
   });
 
   test('ensureSession 不吞掉 SDK 装配失败', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'beeftv-session-owner-'));
+    const root = mkdtempSync(join(tmpdir(), 'clarkwei-session-owner-'));
     const store = createSessionStore({
       sessionRoot: join(root, 'sessions'),
       workspaceRoot: join(root, 'workspace'),

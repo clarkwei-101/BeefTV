@@ -85,8 +85,8 @@ function RequireSession({ children }: { children: ReactNode }) {
         const onExpired = () => {
             if (pathname !== "/login") window.location.assign("/login");
         };
-        window.addEventListener("beeftv:auth-expired", onExpired);
-        return () => window.removeEventListener("beeftv:auth-expired", onExpired);
+        window.addEventListener("clarkweitv:auth-expired", onExpired);
+        return () => window.removeEventListener("clarkweitv:auth-expired", onExpired);
     }, [pathname]);
     if (status === "unknown") return <WorkspaceRouteLoader />;
     // 桌面本机形态（Wails / localhost desktop 后端）：零登录体验，直接放行。

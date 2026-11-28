@@ -1,6 +1,6 @@
 # 官方 Pi SDK 复用矩阵（钉选 0.87.1）
 
-本页记录 BeefTV 内置助手宿主对 `@earendil-works/pi-coding-agent@0.87.1` 的取舍。实现以本仓库 `agent-host/` 与钉选包内声明、示例、文档为准；`pi.dev` 最新文档可能对应更高版本。
+本页记录 clarkweiTV 内置助手宿主对 `@earendil-works/pi-coding-agent@0.87.1` 的取舍。实现以本仓库 `agent-host/` 与钉选包内声明、示例、文档为准；`pi.dev` 最新文档可能对应更高版本。
 
 测试版本：`@earendil-works/pi-coding-agent@0.87.1`（未升级；撰写时 npm latest 为 0.99.2）。
 
@@ -24,7 +24,7 @@
 
 | 官方能力 | 决定 | 说明 |
 | --- | --- | --- |
-| `SessionManager` JSONL v3 | 采用 | 唯一 transcript。画布轮次写 `beeftv.canvas.turn` / `.started` custom entry，不另建聊天库。 |
+| `SessionManager` JSONL v3 | 采用 | 唯一 transcript。画布轮次写 `clarkwei.canvas.turn` / `.started` custom entry（改名前写进磁盘的 `beeftv.canvas.turn` 仍然读得到），不另建聊天库。 |
 | `createAgentSession` | 采用 | 每条画布会话的工厂：`noTools: "builtin"` + `customTools` + 全控 `resourceLoader`。 |
 | `AgentSession.prompt` / `abort` / `subscribe` / `dispose` | 采用 | `prompt({ expandPromptTemplates: false, source: "rpc" })`。替换前 `await abort()` 再 `dispose()`，与 Runtime `teardownCurrent` 相同。 |
 | `AgentSessionRuntime` | 不采用 | 官方 factory 面向 cwd 发现服务；`switchSession` 用 `SessionManager.open(path, undefined)`，会丢掉本宿主按画布编码的 `sessionDir`。画布级 `customTools` 仍要重绑。显式 dispose 更短且正确。 |

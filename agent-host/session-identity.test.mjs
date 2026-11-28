@@ -62,8 +62,8 @@ describe("会话动作身份", () => {
  */
 describe("官方会话持久化身份（真实 SDK 往返）", () => {
     test("create → list → open 得到同一 session id，opId 前缀因此稳定", async () => {
-        const sessionDir = mkdtempSync(join(tmpdir(), "beeftv-session-id-"));
-        const cwd = mkdtempSync(join(tmpdir(), "beeftv-session-cwd-"));
+        const sessionDir = mkdtempSync(join(tmpdir(), "clarkwei-session-id-"));
+        const cwd = mkdtempSync(join(tmpdir(), "clarkwei-session-cwd-"));
 
         const created = SessionManager.create(cwd, sessionDir);
         const createdId = created.getSessionId();

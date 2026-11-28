@@ -316,7 +316,7 @@ function MentionMenu({ candidates, allInputs, activeIndex, theme, onSelect }: { 
 function ResourcePreview({ candidate }: { candidate: ComposerCandidate }) {
     if (candidate.kind === "skill") {
         return (
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-cyan-500/12 text-cyan-600 dark:text-cyan-200">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-cyan-500/12 text-cyan-600 ">
                 <Sparkles className="size-4" />
             </span>
         );

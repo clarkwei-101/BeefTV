@@ -22,7 +22,7 @@ const (
 	maxOutboundHeaderCount   = 32
 	maxOutboundHeaderBytes   = 16 << 10
 	CustomRelayHeadersHeader = "X-Canvas-Upstream-Headers"
-	DefaultOutboundUserAgent = "BeefTV/1.0 (+https://github.com/glanderness/BeefTV)"
+	DefaultOutboundUserAgent = "clarkweiTV/1.0 (+https://github.com/glanderness/BeefTV)"
 )
 
 type OutboundHeader struct {
@@ -409,12 +409,12 @@ func AllowedPrivateUpstreamHost(host string) bool {
 }
 
 // LocalProxyBaseURLEnv is the server-side configured address of the local
-// generation proxy (beeftv_proxy.py). The value is operator-controlled, not
+// generation proxy (clarkwei_proxy.py). The value is operator-controlled, not
 // user-controlled, so it is safe to trust for SSRF purposes.
 const LocalProxyBaseURLEnv = "CANVAS_LOCAL_PROXY_BASE_URL"
 
 // defaultLocalProxyBaseURL matches the local proxy's documented default bind
-// address. It is an IPv4 literal because beeftv_proxy.py binds 0.0.0.0 while
+// address. It is an IPv4 literal because clarkwei_proxy.py binds 0.0.0.0 while
 // Go's resolver prefers ::1 for "localhost".
 const defaultLocalProxyBaseURL = "http://127.0.0.1:8198"
 

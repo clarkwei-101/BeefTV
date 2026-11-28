@@ -599,7 +599,7 @@ function ReferenceToolsPopover({ canAutoMention, autoLinkEnabled, onAutoMention,
                 <div className="space-y-1.5">
                     <div>
                         <div className="text-sm font-medium leading-5">智能引用</div>
-                        <div className="mt-0.5 text-xs leading-4 text-black/50 dark:text-white/50">输入素材序号或名称后按 Tab，可快速引用</div>
+                        <div className="mt-0.5 text-xs leading-4 text-black/50 ">输入素材序号或名称后按 Tab，可快速引用</div>
                     </div>
                     <div className="flex min-h-6 items-center justify-between gap-3">
                         <div className="flex items-center gap-2 text-sm"><Link2 className="size-3.5" />AutoLink</div>
@@ -874,7 +874,7 @@ function ReferenceThumbnail({ reference }: { reference: CanvasResourceReference 
 
     const Icon = reference.sourceType === CanvasNodeType.Drawing ? Pencil : reference.kind === "character" ? UserRound : reference.kind === "audio" ? Music2 : reference.kind === "video" ? Video : reference.kind === "image" ? ImageIcon : FileText;
     return (
-        <span className="grid size-full place-items-center bg-black/10 text-current dark:bg-white/10">
+        <span className="grid size-full place-items-center bg-black/10 text-current ">
             <Icon className="size-3.5 opacity-75" />
         </span>
     );

@@ -11,7 +11,7 @@ const appVersion = process.env.CANVAS_BUILD_VERSION?.trim() || readFileSync(reso
 const appChangelog = readFileSync(resolve(webDir, "../CHANGELOG.md"), "utf8");
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET?.trim() || "http://127.0.0.1:8080";
 const desktopLaunchToken = process.env.VITE_DESKTOP_LAUNCH_TOKEN?.trim();
-const heavyMediaEnabled = resolveHeavyMediaEnabled(process.env.BEEFTV_FULL_MEDIA_RESOURCES);
+const heavyMediaEnabled = resolveHeavyMediaEnabled(process.env.CLARKWEITV_FULL_MEDIA_RESOURCES);
 
 /**
  * 每个构建产出一个唯一标记。客户端启动时用它对比部署在 CDN 上的标记，
@@ -22,7 +22,7 @@ const buildStamp = process.env.VITE_BUILD_STAMP?.trim() || `b${Date.now().toStri
 
 function pruneOptionalMediaPlugin() {
     return {
-        name: "beeftv-prune-optional-media",
+        name: "clarkwei-prune-optional-media",
         closeBundle() {
             const dist = resolve(webDir, "dist");
             // The retired public welcome site is never part of the application.
@@ -42,7 +42,7 @@ function pruneOptionalMediaPlugin() {
 
 function emitBuildStampPlugin(): Plugin {
     return {
-        name: "beeftv-emit-build-stamp",
+        name: "clarkwei-emit-build-stamp",
         generateBundle() {
             this.emitFile({
                 type: "asset",
@@ -53,7 +53,7 @@ function emitBuildStampPlugin(): Plugin {
         // index.html 里有一段内联脚本需要在任何 module 之前做版本自愈，
         // 那里拿不到 import.meta.env，所以构建时直接把标记写进去。
         transformIndexHtml(html: string) {
-            return html.replace(/__BEEFTV_BUILD_STAMP__/g, buildStamp);
+            return html.replace(/__(?:CLARKWEITV|CLARKWEITV)_BUILD_STAMP__/g, buildStamp);
         },
     };
 }
@@ -63,7 +63,7 @@ export default defineConfig({
     define: {
         __APP_VERSION__: JSON.stringify(appVersion),
         __APP_CHANGELOG__: JSON.stringify(appChangelog),
-        __BEEFTV_HEAVY_MEDIA_ENABLED__: JSON.stringify(heavyMediaEnabled),
+        __CLARKWEITV_HEAVY_MEDIA_ENABLED__: JSON.stringify(heavyMediaEnabled),
         "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
         "import.meta.env.VITE_BUILD_STAMP": JSON.stringify(buildStamp),
     },

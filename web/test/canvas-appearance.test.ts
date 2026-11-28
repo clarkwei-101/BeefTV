@@ -48,9 +48,9 @@ describe("canvas custom appearance", () => {
             mode: "custom",
             custom: {
                 baseTheme: "light",
-                backgroundColor: "#F0F0F0",
+                backgroundColor: "#F8FAFC",
                 backgroundBrightness: 0,
-                gridColor: "#000000",
+                gridColor: "#0f172a",
                 gridOpacity: 80,
             },
         });
@@ -140,8 +140,10 @@ describe("canvas custom appearance", () => {
             gridOpacity: 22,
         };
 
+        // 画布只有浅色基底一档，所以解析结果的 baseTheme 恒为 light；
+        // 自定义底色与网格色仍按用户设定原样生效。
         expect(resolveCanvasAppearance(appearance, "dark")).toEqual({
-            baseTheme: "dark",
+            baseTheme: "light",
             background: "#F3DCE5",
             grid: "rgba(157,113,130,0.22)",
         });
@@ -157,11 +159,24 @@ describe("canvas custom appearance", () => {
 
     test("stores defaults locally with the active account scope", () => {
         setActiveUserScope("account-A");
-        const value = { appearance: customCanvasAppearanceFromTheme("dark"), backgroundMode: "lines" as const };
+        const value = { appearance: customCanvasAppearanceFromTheme("light"), backgroundMode: "lines" as const };
         writeCanvasAppearanceDefault(value);
 
         expect(values.has("infinite-canvas:canvas-appearance-default:v2:user:account-A")).toBe(true);
-        expect(readCanvasAppearanceDefault()).toEqual(value);
+        // 落盘会走一遍规范化，颜色统一大写，所以比较的是规范化后的形状。
+        expect(readCanvasAppearanceDefault()).toEqual({
+            appearance: {
+                mode: "custom",
+                custom: {
+                    baseTheme: "light",
+                    backgroundColor: "#F8FAFC",
+                    backgroundBrightness: 0,
+                    gridColor: "#0F172A",
+                    gridOpacity: 80,
+                },
+            },
+            backgroundMode: "lines",
+        });
 
         setActiveUserScope("account-B");
         expect(readCanvasAppearanceDefault()).toBeNull();

@@ -152,11 +152,11 @@ func LoadOfficialFallbackRegistry() *protocol.Registry {
 			return
 		}
 		adapters := make([]protocol.Adapter, 0, len(entries))
-		for _, entry := range entries {
-			if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), protocol.PluginPackageExtension) {
-				continue
-			}
-			data, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+		// One file per plugin stem: a rename can leave both the current- and
+		// legacy-suffixed copy of the same package in the directory, and
+		// loading both would register the same provider id twice.
+		for _, entryName := range protocol.SelectCanonicalPluginPackageFiles(pluginDirectoryEntryNames(entries)) {
+			data, err := os.ReadFile(filepath.Join(directory, entryName))
 			if err != nil {
 				return
 			}
@@ -180,6 +180,21 @@ func LoadOfficialFallbackRegistry() *protocol.Registry {
 	return officialFallbackRegistry
 }
 
+// pluginDirectoryEntryNames returns the file names in a directory read,
+// skipping subdirectories. The official package directory also holds the
+// unpacked source tree next to each packaged archive; only the archive is
+// loadable.
+func pluginDirectoryEntryNames(entries []os.DirEntry) []string {
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		names = append(names, entry.Name())
+	}
+	return names
+}
+
 func OfficialPluginPackageDir() (string, error) {
 	if configured := strings.TrimSpace(os.Getenv("CANVAS_OFFICIAL_PLUGIN_DIR")); configured != "" {
 		info, err := os.Stat(configured)
@@ -200,7 +215,7 @@ func OfficialPluginPackageDir() (string, error) {
 }
 
 // OfficialPluginPackageCandidates lists locations that may contain shipped
-// *.beeftv-plugin archives. Production launches must not depend on the
+// *.clarkwei-plugin archives. Production launches must not depend on the
 // caller's working directory: Windows/Linux Wails output keeps packages next
 // to the executable, and macOS .app bundles keep them in Contents/Resources.
 func OfficialPluginPackageCandidates(executablePath, workingDir string) []string {

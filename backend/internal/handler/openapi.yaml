@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: BeefTV HTTP API
+  title: clarkweiTV HTTP API
   version: "1.0.0"
   description: |
     路径前缀是 `/api`。前后端一起发布，不按路径做 API 版本。
@@ -10,13 +10,19 @@ info:
     （例如 40301 配额、42901 限流）。机器判断请用 `reason`，不要解析 `msg`。
 
     TypeScript 调用面仍是 `web/src/services/api` 的 `http` 模块，不从本规范生成客户端。
+
+    clarkweiTV 没有账号系统：一个安装实例只有一个工作区主人，资源归属由工作区 scope 决定。
+    公网形态的入口边界是部署级访问令牌（`CANVAS_ACCESS_TOKEN`，可选）：
+
+    - 未配置：实例开放，任何能访问到它的人都能使用。
+    - 已配置：请求必须出示该令牌，请求头 `X-Clarkwei-Access-Token`（`X-Beeftv-Access-Token` 同义）、查询参数 `?access_token=`
+      或（仅 GET/HEAD）后端下发的 `clarkwei_access` cookie 三者之一。
 servers:
   - url: /api
 security:
-  - sessionCookie: []
+  - accessToken: []
 tags:
   - name: meta
-  - name: auth
   - name: projects
   - name: canvas
   - name: resources
@@ -484,10 +490,10 @@ paths:
       tags: [assistant]
       summary: 流式对话（NDJSON）
       description: |
-        请求头 X-Beeftv-Ui-Session 由 /assistant/ui-session 签发。响应为 NDJSON：
+        请求头 X-Clarkwei-Ui-Session 由 /assistant/ui-session 签发。响应为 NDJSON：
         若干 text_delta 增量，最后恰好一条 turn_end 结算（含 reply、toolCalls、error、cancelled）。
         宿主凭据与模型密钥由后端注入，浏览器不接触。
-        X-Beeftv-Turn-Admission 响应头为 rejected（尚未尝试创建业务轮次）、unknown（已尝试创建）或 admitted（已创建）。
+        X-Clarkwei-Turn-Admission 响应头为 rejected（尚未尝试创建业务轮次）、unknown（已尝试创建）或 admitted（已创建）。
         只有 rejected 可以确认未接纳；缺少标记、网络故障或接纳后失败仍需读取回执。续签凭据不会重放消息。
       responses:
         "200":
@@ -573,35 +579,6 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
-  /auth/session:
-    get:
-      tags: [auth]
-      summary: 当前登录会话
-      responses:
-        "200":
-          $ref: "#/components/responses/Envelope"
-        "401":
-          $ref: "#/components/responses/Error"
-  /auth/login:
-    post:
-      tags: [auth]
-      security: []
-      summary: 登录并设置会话 Cookie
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [username, password]
-              properties:
-                username: { type: string }
-                password: { type: string }
-      responses:
-        "200":
-          $ref: "#/components/responses/Envelope"
-        "401":
-          $ref: "#/components/responses/Error"
   /projects:
     get:
       tags: [projects]
@@ -634,6 +611,12 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/Envelope"
+        "400":
+          description: 上行报文格式无效（reason=invalid_argument）或传输被截断（reason=upload_truncated）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "403":
           description: 配额用尽（code=40301, reason=quota_exceeded）
           content:
@@ -755,10 +738,15 @@ paths:
 components:
   parameters:
   securitySchemes:
-    sessionCookie:
+    accessToken:
       type: apiKey
-      in: cookie
-      name: open_ai_canvas_session
+      in: header
+      name: X-Clarkwei-Access-Token
+      description: |
+        部署级访问令牌（`CANVAS_ACCESS_TOKEN`）。未配置该环境变量时实例开放，
+        此项可省略。媒体标签（`<img src>` / `<video src>`）无法带请求头，
+        改用后端在 GET/HEAD 上下发的 `clarkwei_access` cookie。
+        改名前的头名 `X-Beeftv-Access-Token` 同样被接受。
   schemas:
     Envelope:
       type: object

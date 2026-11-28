@@ -84,7 +84,7 @@ func failAgentOps(c *gin.Context, err error) {
 // requireDesktopUITrust 复用签发内置 UI 会话的同一条信任链。
 // 外部客户端凭据在这里没有任何作用：它只能操作工作区，不能签发或吊销凭据。
 func requireDesktopUITrust(c *gin.Context, svc *app.Service, desktopTrust func(*http.Request) bool) bool {
-	if strings.TrimSpace(c.GetHeader("X-Beeftv-Client")) != "" {
+	if strings.TrimSpace(c.GetHeader("X-Clarkwei-Client")) != "" {
 		fail(c, http.StatusForbidden, app.BadAuthRequest("外部客户端不能管理客户端凭据"))
 		return false
 	}
@@ -92,8 +92,8 @@ func requireDesktopUITrust(c *gin.Context, svc *app.Service, desktopTrust func(*
 		fail(c, http.StatusForbidden, app.BadAuthRequest("只接受本机同源请求"))
 		return false
 	}
-	ownerOK := agentops.OwnerTokenMatches(svc.DataDir(), strings.TrimSpace(c.GetHeader("X-Beeftv-Owner")))
-	devBootstrap := strings.TrimSpace(os.Getenv("BEEFTV_UI_BOOTSTRAP")) == "1"
+	ownerOK := agentops.OwnerTokenMatches(svc.DataDir(), strings.TrimSpace(c.GetHeader("X-Clarkwei-Owner")))
+	devBootstrap := strings.TrimSpace(os.Getenv("CLARKWEITV_UI_BOOTSTRAP")) == "1"
 	desktopShell := desktopTrust != nil && desktopTrust(c.Request)
 	if !ownerOK && !devBootstrap && !desktopShell {
 		fail(c, http.StatusForbidden, app.BadAuthRequest("管理客户端凭据需要 owner 凭据或桌面界面"))
@@ -128,15 +128,15 @@ func clientView(item agentops.ClientRegistration) gin.H {
 // bundledCLIPath 给出随包 CLI 的绝对路径。
 //
 // 安装版里 CLI 在主程序旁边的 cli 目录里：macOS 是
-// BeefTV.app/Contents/MacOS/cli/beeftv，Windows 是 BeefTV.exe 旁边的 cli\beeftv.exe。
-// 它不能直接放在主程序同一层：macOS 与 Windows 的文件名都不分大小写，beeftv 会和
-// BeefTV / BeefTV.exe 变成同一个文件，把主程序覆盖掉。
+// clarkweiTV.app/Contents/MacOS/cli/clarkwei，Windows 是 clarkweiTV.exe 旁边的 cli\clarkwei.exe。
+// 它不能直接放在主程序同一层：macOS 与 Windows 的文件名都不分大小写，clarkwei 会和
+// clarkweiTV / clarkweiTV.exe 变成同一个文件，把主程序覆盖掉。
 //
 // 开发形态没有随包 CLI，退回裸命令名，由 available=false 告诉界面要先自己装一次。
 func bundledCLIPath() (string, bool) {
-	name := "beeftv"
+	name := "clarkwei"
 	if runtime.GOOS == "windows" {
-		name = "beeftv.exe"
+		name = "clarkwei.exe"
 	}
 	executable, err := os.Executable()
 	if err != nil {
@@ -153,13 +153,13 @@ func bundledCLIPath() (string, bool) {
 	return candidate, true
 }
 
-// cliInstallCommand 把随包 CLI 接到用户的 PATH 上，方便在终端直接敲 beeftv。
+// cliInstallCommand 把随包 CLI 接到用户的 PATH 上，方便在终端直接敲 clarkwei。
 func cliInstallCommand(cliPath string) string {
 	if runtime.GOOS == "windows" {
 		dir := filepath.Dir(cliPath)
 		return `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";` + dir + `", "User")`
 	}
-	return "ln -sf " + shellQuote(cliPath) + " /usr/local/bin/beeftv"
+	return "ln -sf " + shellQuote(cliPath) + " /usr/local/bin/clarkwei"
 }
 
 // clientSetup 生成可直接粘贴的接入配置。命令里带的是客户端自己的凭据，
@@ -171,17 +171,17 @@ func clientSetup(kind agentops.ClientKind, cliPath string, reg agentops.ClientRe
 	}
 	switch kind {
 	case agentops.ClientKindCodex:
-		command := "codex mcp add beeftv" +
-			" --env BEEFTV_CLIENT_ID=" + shellQuote(reg.ID) +
-			" --env BEEFTV_CLIENT_TOKEN=" + shellQuote(token) +
+		command := "codex mcp add clarkwei" +
+			" --env CLARKWEITV_CLIENT_ID=" + shellQuote(reg.ID) +
+			" --env CLARKWEITV_CLIENT_TOKEN=" + shellQuote(token) +
 			" -- " + shellQuote(cliPath) + " " + strings.Join(serveArgs, " ")
-		return gin.H{"kind": string(kind), "title": "在 Codex 里加上 BeefTV", "command": command}
+		return gin.H{"kind": string(kind), "title": "在 Codex 里加上 clarkweiTV", "command": command}
 	case agentops.ClientKindClaude:
-		command := "claude mcp add beeftv" +
-			" -e BEEFTV_CLIENT_ID=" + shellQuote(reg.ID) +
-			" -e BEEFTV_CLIENT_TOKEN=" + shellQuote(token) +
+		command := "claude mcp add clarkwei" +
+			" -e CLARKWEITV_CLIENT_ID=" + shellQuote(reg.ID) +
+			" -e CLARKWEITV_CLIENT_TOKEN=" + shellQuote(token) +
 			" -- " + shellQuote(cliPath) + " " + strings.Join(serveArgs, " ")
-		return gin.H{"kind": string(kind), "title": "在 Claude Code 里加上 BeefTV", "command": command}
+		return gin.H{"kind": string(kind), "title": "在 Claude Code 里加上 clarkweiTV", "command": command}
 	case agentops.ClientKindCursor:
 		return gin.H{"kind": string(kind), "title": "把这段写进 ~/.cursor/mcp.json",
 			"json": mcpServersJSON(cliPath, serveArgs, reg.ID, token)}
@@ -192,10 +192,10 @@ func clientSetup(kind agentops.ClientKind, cliPath string, reg agentops.ClientRe
 }
 
 func mcpServersJSON(cliPath string, args []string, clientID, token string) string {
-	payload := map[string]any{"mcpServers": map[string]any{"beeftv": map[string]any{
+	payload := map[string]any{"mcpServers": map[string]any{"clarkwei": map[string]any{
 		"command": cliPath,
 		"args":    args,
-		"env":     map[string]string{"BEEFTV_CLIENT_ID": clientID, "BEEFTV_CLIENT_TOKEN": token},
+		"env":     map[string]string{"CLARKWEITV_CLIENT_ID": clientID, "CLARKWEITV_CLIENT_TOKEN": token},
 	}}}
 	encoded, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {

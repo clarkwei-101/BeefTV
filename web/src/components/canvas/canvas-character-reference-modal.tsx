@@ -112,14 +112,14 @@ function DetailRow({ label, value, emphasis = false }: { label: string; value?: 
     return (
         <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 py-3 text-[var(--fs-caption)] leading-5">
             <dt className="text-foreground/42">{label}</dt>
-            <dd className={value ? (emphasis ? "font-medium text-emerald-600 dark:text-emerald-300" : "text-foreground/78") : "text-foreground/28"}>{value || "未设置"}</dd>
+            <dd className={value ? (emphasis ? "font-medium text-emerald-600 " : "text-foreground/78") : "text-foreground/28"}>{value || "未设置"}</dd>
         </div>
     );
 }
 
 function StatusDot({ icon, ready, readyLabel, emptyLabel }: { icon: ReactNode; ready: boolean; readyLabel: string; emptyLabel: string }) {
     return (
-        <span className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[var(--fs-tiny)] font-medium ${ready ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-border bg-background/65 text-foreground/42"}`}>
+        <span className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[var(--fs-tiny)] font-medium ${ready ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 " : "border-border bg-background/65 text-foreground/42"}`}>
             <span className="[&_svg]:size-3">{icon}</span>
             {ready ? readyLabel : emptyLabel}
         </span>

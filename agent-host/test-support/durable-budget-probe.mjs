@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 const root = path.resolve(process.argv[2] || '.');
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'beeftv-budget-'));
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'clarkwei-budget-'));
 const token = 'synthetic-budget-token';
 let calls = 0, hold = false, base, child, log = '';
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
@@ -33,11 +33,11 @@ async function start(dir, limit) {
   base = `http://127.0.0.1:${port}`;
   log = '';
   child = spawn(process.execPath, [path.join(root, 'agent-host/server.mjs')], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: {
-    ...process.env, BEEFTV_AGENT_PORT: String(port), BEEFTV_AGENT_LISTEN_FD: '0', BEEFTV_AGENT_LIFETIME_STDIN: '0',
-    BEEFTV_AGENT_INSTANCE_NONCE: '', BEEFTV_AGENT_DATA_DIR: dir, BEEFTV_AGENT_HOST_TOKEN: token,
-    BEEFTV_AGENT_API_KEY: 'fake', BEEFTV_AGENT_MODEL: 'fake', BEEFTV_AGENT_API: 'openai-completions',
-    BEEFTV_AGENT_BASE_URL: `http://127.0.0.1:${provider.address().port}/v1`, BEEFTV_OPS_URL: `http://127.0.0.1:${ops.address().port}/api`,
-    BEEFTV_AGENT_TOTAL_REQUEST_BUDGET: String(limit), BEEFTV_AGENT_MAX_REQUESTS_PER_TURN: '1', BEEFTV_AGENT_TURN_TIMEOUT_MS: '10000',
+    ...process.env, CLARKWEITV_AGENT_PORT: String(port), CLARKWEITV_AGENT_LISTEN_FD: '0', CLARKWEITV_AGENT_LIFETIME_STDIN: '0',
+    CLARKWEITV_AGENT_INSTANCE_NONCE: '', CLARKWEITV_AGENT_DATA_DIR: dir, CLARKWEITV_AGENT_HOST_TOKEN: token,
+    CLARKWEITV_AGENT_API_KEY: 'fake', CLARKWEITV_AGENT_MODEL: 'fake', CLARKWEITV_AGENT_API: 'openai-completions',
+    CLARKWEITV_AGENT_BASE_URL: `http://127.0.0.1:${provider.address().port}/v1`, CLARKWEITV_OPS_URL: `http://127.0.0.1:${ops.address().port}/api`,
+    CLARKWEITV_AGENT_TOTAL_REQUEST_BUDGET: String(limit), CLARKWEITV_AGENT_MAX_REQUESTS_PER_TURN: '1', CLARKWEITV_AGENT_TURN_TIMEOUT_MS: '10000',
   }});
   child.stdout.on('data', data => { log += data; }); child.stderr.on('data', data => { log += data; });
   for (let i = 0; i < 150; i++) {
@@ -48,7 +48,7 @@ async function start(dir, limit) {
   throw Error('Host did not start: ' + log);
 }
 async function chat(canvasId = 'test') {
-  const res = await fetch(base + '/chat', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Beeftv-Agent-Token': token }, body: JSON.stringify({ canvasId, message: 'Reply ok', turnId: String(Date.now()) }), signal: AbortSignal.timeout(20000) });
+  const res = await fetch(base + '/chat', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Clarkwei-Agent-Token': token }, body: JSON.stringify({ canvasId, message: 'Reply ok', turnId: String(Date.now()) }), signal: AbortSignal.timeout(20000) });
   const text = await res.text(); assert.equal(res.status, 200, text);
   const end = text.trim().split('\n').map(JSON.parse).find(event => event.type === 'turn_end');
   assert(end, text); return end;

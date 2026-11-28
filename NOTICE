@@ -1,13 +1,13 @@
-BeefTV
-Copyright (C) 2026 BeefTV contributors
+clarkweiTV
+Copyright (C) 2026 clarkweiTV contributors
 
-BeefTV is distributed under the MIT License. The complete license text is
+clarkweiTV is distributed under the MIT License. The complete license text is
 provided in LICENSE.
 
 Project scope
 -------------
 
-BeefTV is a local-first, single-user desktop workspace for AI-assisted video
+clarkweiTV is a local-first, single-user desktop workspace for AI-assisted video
 creation. The desktop application uses a React user interface embedded by
 Wails and a Go backend that listens on loopback. Projects, canvas state,
 generated assets, model-channel settings, and durable task state are stored in
@@ -30,10 +30,10 @@ The upstream project was relicensed to MIT in commit
 890ba95858bbb13496d23978003716656109abb2. Its copyright and permission notice
 are preserved in LICENSE.
 
-BeefTV changes
+clarkweiTV changes
 --------------
 
-BeefTV adds and maintains the local Go application layer, SQLite and local
+clarkweiTV adds and maintains the local Go application layer, SQLite and local
 asset persistence, durable generation tasks, provider and protocol adapters,
 the Wails desktop shell, media workflows, timeline tools, the local Agent, and
 substantial canvas and workspace UI changes.

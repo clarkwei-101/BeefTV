@@ -189,8 +189,9 @@ func Open(_ context.Context, raw Config) (*Runtime, error) {
 	if cfg.Profile == ProfileDesktop {
 		router.Use(desktopCORSMiddleware())
 	} else {
-		// server profile（公网部署）：写操作必须携带登录会话。
-		router.Use(canvasHandler.ServerAuthMiddleware(svc))
+		// server profile（公网部署）：入口边界由部署级访问令牌决定。
+		// clarkweiTV 没有账号系统，这个实例只有一个工作区主人。
+		router.Use(canvasHandler.AccessTokenMiddleware(svc))
 	}
 	router.Use(canvasHandler.WorkspaceMiddleware(scope))
 	// 本机可信凭据在组合根生成：owner 凭据与宿主凭据只在本机数据目录，0600。
@@ -199,12 +200,6 @@ func Open(_ context.Context, raw Config) (*Runtime, error) {
 	api := router.Group("/api")
 	status := newSystemStatus(db, svc, true)
 	registerSystemStatusRoutes(api, status)
-	// 注册开关：desktop 恒开放（本机无 auth 中间件）；server 由 cmd/server 从环境传入。
-	allowRegistration := cfg.AllowRegistration
-	if cfg.Profile == ProfileDesktop {
-		allowRegistration = true
-	}
-	canvasHandler.RegisterAuthRoutes(api, svc, string(cfg.Profile), allowRegistration)
 	canvasHandler.RegisterDesktopCanvasAPIWithDependencies(api, svc, canvasHandler.RuntimeDependencies{
 		RequestCoordinator: localKernel,
 		ProviderConfig:     localRoot.ProviderConfig,
@@ -234,7 +229,7 @@ func Open(_ context.Context, raw Config) (*Runtime, error) {
 			// 唯一的启动令牌豁免：本机来源 + 操作层入口 + 登记表认可的客户端凭据。
 			// 其他任何路径（包括凭据的签发与吊销）都还要桌面启动令牌。
 			if isOpsEntryPath(r) && isLoopbackRemote(r.RemoteAddr) {
-				if _, ok := clients.Lookup(r.Header.Get("X-Beeftv-Client"), strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))); ok {
+				if _, ok := clients.Lookup(r.Header.Get("X-Clarkwei-Client"), strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))); ok {
 					router.ServeHTTP(w, r)
 					return
 				}
@@ -317,7 +312,7 @@ func (r *Runtime) Start() error {
 		// 运行时发现：端口是动态的，外部客户端靠数据目录里的 runtime.json 找到当前地址，
 		// 而不是靠猜端口或拿到桌面启动令牌。写失败不影响应用启动。
 		if err := runtimeinfo.Write(r.cfg.DataDir, opsURL, buildinfo.Current().Version); err != nil {
-			log.Printf("未能写入运行时地址（外部 Agent 需手动指定 BEEFTV_BASE_URL）：%v", err)
+			log.Printf("未能写入运行时地址（外部 Agent 需手动指定 CLARKWEITV_BASE_URL）：%v", err)
 		}
 		if r.assistantHost != nil {
 			if err := r.assistantHost.Start(opsURL, r.launchToken); err != nil {
@@ -441,7 +436,7 @@ func desktopCORSMiddleware() gin.HandlerFunc {
 			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
 		}
-		c.Header("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-Desktop-Token, X-Beeftv-UI-Bootstrap, X-Beeftv-Ui-Session, X-Canvas-Trace-ID, X-Idempotency-Key, X-Canvas-Scene, X-Canvas-Upstream-URL, X-Canvas-Upstream-Format, X-Canvas-Upstream-Base-URL, X-Canvas-Upstream-Headers")
+		c.Header("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-Desktop-Token, X-Clarkwei-UI-Bootstrap, X-Clarkwei-Ui-Session, X-Clarkwei-Access-Token, X-Beeftv-Access-Token, X-Canvas-Trace-ID, X-Idempotency-Key, X-Canvas-Scene, X-Canvas-Upstream-URL, X-Canvas-Upstream-Format, X-Canvas-Upstream-Base-URL, X-Canvas-Upstream-Headers")
 		c.Header("Access-Control-Expose-Headers", "X-Request-ID, X-Canvas-Trace-ID, X-Diagnostic-Bundle-ID, X-Diagnostic-Schema-Version")
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		if c.Request.Method == http.MethodOptions {
@@ -485,7 +480,7 @@ func desktopTrust(launchToken, uiToken string) func(*http.Request) bool {
 	}
 	return func(r *http.Request) bool {
 		got := []byte(r.Header.Get(httptransport.LaunchTokenHeader))
-		ui := []byte(r.Header.Get("X-Beeftv-UI-Bootstrap"))
+		ui := []byte(r.Header.Get("X-Clarkwei-UI-Bootstrap"))
 		return len(got) == len(want) && subtle.ConstantTimeCompare(got, want) == 1 && len(uiToken) > 0 && subtle.ConstantTimeCompare(ui, []byte(uiToken)) == 1
 	}
 }

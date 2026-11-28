@@ -28,10 +28,16 @@ func TestPluginViewIncludesDocumentationForEveryOfficialProtocol(t *testing.T) {
 	for _, plugin := range plugins {
 		pluginsByID[plugin.Manifest.ID] = plugin
 	}
-	packages, err := filepath.Glob(filepath.Join("..", "..", "..", "plugin-packages", "*.beeftv-plugin"))
+	packages, err := filepath.Glob(filepath.Join("..", "..", "..", "plugin-packages", "*.clarkwei-plugin"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 改名前打包的旧扩展名包可能还在盘上，一并纳入校验。
+	legacyPackages, err := filepath.Glob(filepath.Join("..", "..", "..", "plugin-packages", "*.beeftv-plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	packages = append(packages, legacyPackages...)
 	localPackages := 0
 	packageIDs := make(map[string]bool, len(packages))
 	for _, packagePath := range packages {
@@ -90,7 +96,7 @@ func TestPluginViewIncludesDocumentationForEveryOfficialProtocol(t *testing.T) {
 }
 
 func TestPluginRuntimeRefreshesExistingOfficialPackageDocumentation(t *testing.T) {
-	packagePath := filepath.Join("..", "..", "..", "plugin-packages", "openai-images.beeftv-plugin")
+	packagePath := filepath.Join("..", "..", "..", "plugin-packages", "openai-images.clarkwei-plugin")
 	packageData, err := os.ReadFile(packagePath)
 	if err != nil {
 		t.Fatal(err)
@@ -262,7 +268,7 @@ func TestSeedanceLegacyProtocolResolvesInstalledProvider(t *testing.T) {
 }
 
 func TestPluginRuntimeDropsRemovedOfficialProtocol(t *testing.T) {
-	staleManifest := json.RawMessage(`{"apiVersion":"beeftv.plugin/v2","id":"removed-official-protocol","version":"1.0.0","name":"Removed Official Protocol","author":"Test","documentation":"# Removed\n\n## BeefTV运行时合同","contributes":{"providers":[{"id":"removed-official-protocol","label":"Removed","capabilities":["video"],"scopes":["canvas"],"create":{"method":"POST","path":"/tasks","body":{"prompt":{"$ref":"request.prompt"}}},"response":{"status":"pending"}}]}}`)
+	staleManifest := json.RawMessage(`{"apiVersion":"beeftv.plugin/v2","id":"removed-official-protocol","version":"1.0.0","name":"Removed Official Protocol","author":"Test","documentation":"# Removed\n\n## clarkweiTV运行时合同","contributes":{"providers":[{"id":"removed-official-protocol","label":"Removed","capabilities":["video"],"scopes":["canvas"],"create":{"method":"POST","path":"/tasks","body":{"prompt":{"$ref":"request.prompt"}}},"response":{"status":"pending"}}]}}`)
 	registryData, err := json.Marshal([]pluginRegistryRecord{{ID: "removed-official-protocol", Raw: staleManifest, Source: PluginOriginOfficial}})
 	if err != nil {
 		t.Fatal(err)

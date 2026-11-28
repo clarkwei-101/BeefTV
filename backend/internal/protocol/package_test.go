@@ -42,15 +42,28 @@ func TestParsePluginPackageValidatesWebEntry(t *testing.T) {
 	}
 }
 
-func TestPluginPackageUsesBeefTVFormat(t *testing.T) {
-	if PluginPackageFormat != "beeftv.plugin/package-v1" {
+func TestPluginPackageUsesclarkweiTVFormat(t *testing.T) {
+	if PluginPackageFormat != "clarkwei.plugin/package-v1" {
 		t.Fatalf("package format = %q", PluginPackageFormat)
 	}
 }
 
-func TestPluginPackageUsesBeefTVFileExtension(t *testing.T) {
-	if PluginPackageExtension != ".beeftv-plugin" {
+func TestPluginPackageUsesclarkweiTVFileExtension(t *testing.T) {
+	if PluginPackageExtension != ".clarkwei-plugin" {
 		t.Fatalf("package extension = %q", PluginPackageExtension)
+	}
+}
+
+// 改名前的包仍然要能被识别，否则用户已安装的插件会静默消失。
+func TestPluginPackageAcceptsLegacyFileExtension(t *testing.T) {
+	if !HasPluginPackageExtension("demo.beeftv-plugin") {
+		t.Fatal("legacy package extension was not recognised")
+	}
+	if !HasPluginPackageExtension("demo.clarkwei-plugin") {
+		t.Fatal("canonical package extension was not recognised")
+	}
+	if PluginPackageStem("demo.beeftv-plugin") != "demo" || PluginPackageStem("demo.clarkwei-plugin") != "demo" {
+		t.Fatal("package stem differs between the canonical and legacy extension")
 	}
 }
 

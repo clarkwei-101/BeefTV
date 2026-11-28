@@ -107,7 +107,7 @@ export function turnContextPrefix({ canvasId, selectedNodeIds = [], references =
 // 密钥以环境变量引用形式传入，宿主进程内解析，不写进 auth.json。
 export function providerRegistration({ api, baseUrl, modelId, maxTokens, contextWindow }) {
   return {
-    name: 'BeefTV', baseUrl, apiKey: '$BEEFTV_AGENT_API_KEY', api,
+    name: 'clarkweiTV', baseUrl, apiKey: '$CLARKWEITV_AGENT_API_KEY', api,
     models: [{ id: modelId, name: modelId, reasoning: false, input: ['text'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow, maxTokens }],
@@ -138,14 +138,21 @@ export function modelTurnCompletion(lastAssistantMessage, promptError = null, bu
 
 // Starts and completions share the official SessionManager journal; no second chat database.
 // A missing completion after restart is an interrupted turn, not an empty history.
+//
+// The turn entry type is persisted in the on-disk transcript, so the pre-rename
+// type must keep being readable: renaming it without a fallback makes every
+// historical session look like it never ran.
 export function projectTurnHistory(entries, turnType, activeTurnId = '') {
+  const legacyTurnType = turnType.replace(/^clarkwei\./, 'beeftv.');
   const turns = new Map();
   for (const entry of entries) {
     if (entry.type !== 'custom' || !entry.data?.turnId) continue;
     const data = entry.data;
-    if (entry.customType === turnType) {
+    const isTurn = entry.customType === turnType || entry.customType === legacyTurnType;
+    const isStarted = entry.customType === `${turnType}.started` || entry.customType === `${legacyTurnType}.started`;
+    if (isTurn) {
       turns.set(data.turnId, { finished: true, data });
-    } else if (entry.customType === `${turnType}.started` && !turns.has(data.turnId)) {
+    } else if (isStarted && !turns.has(data.turnId)) {
       turns.set(data.turnId, { finished: false, data: {
         ...data, reply: '', toolCalls: [], change: null, proposals: [], cancelled: false,
         error: '上一轮执行中断，请核对已落地的改动。', errorReason: 'turn_interrupted',

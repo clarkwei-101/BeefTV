@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { projectTurnHistory } from './canvas-turn.mjs';
 
-const kind = 'beeftv.canvas.turn';
+const kind = 'clarkwei.canvas.turn';
 test('running journal entries stay hidden and completed entries replace their starts once', () => {
   const start = { type:'custom',customType:kind+'.started',data:{turnId:'aa',userText:'original'} };
   const end = { type:'custom',customType:kind,data:{turnId:'aa',userText:'original',reply:'done'} };
@@ -17,22 +17,31 @@ test('running journal entries stay hidden and completed entries replace their st
   expect(projectTurnHistory([start,end],kind)).toEqual([end.data]);
 });
 
+// 改名之前写进磁盘的 transcript 用旧类型，必须照样读得出来。
+test('legacy turn entry types stay readable after the rename', () => {
+  const legacy = 'beeftv.canvas.turn';
+  const start = { type:'custom',customType:legacy+'.started',data:{turnId:'aa',userText:'original'} };
+  const end = { type:'custom',customType:legacy,data:{turnId:'aa',userText:'original',reply:'done'} };
+  expect(projectTurnHistory([start],kind)[0].errorReason).toBe('turn_interrupted');
+  expect(projectTurnHistory([start,end],kind)).toEqual([end.data]);
+});
+
 // The child below is the real packaged-source host and pi SDK; both network services
 // are synthetic loopback fixtures. No real user canvas, credentials, or model is used.
 test('SIGKILL after a tool receipt preserves the original turn in history after a real host restart', async () => {
   const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-  const directory=mkdtempSync(path.join(tmpdir(),'beeftv interrupted host '));
+  const directory=mkdtempSync(path.join(tmpdir(),'clarkwei interrupted host '));
   const hostToken='synthetic-crash-test-host';
   let child,base,env,log='',writes=0,modelCalls=0;
   const listen=s=>new Promise((resolve,reject)=>{s.once('error',reject);s.listen(0,'127.0.0.1',()=>resolve(s.address().port));});
   const jsonBody=async req=>{let text='';for await(const part of req)text+=part;return JSON.parse(text||'{}');};
   const api=async(route,body)=>{
-    const response=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json','X-Beeftv-Agent-Token':hostToken},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    const response=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json','X-Clarkwei-Agent-Token':hostToken},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
     return response;
   };
   const ops=createServer(async(req,res)=>{
     res.setHeader('content-type','application/json');
-    if(req.headers['x-beeftv-agent-token']!==hostToken){res.writeHead(403).end('{}');return;}
+    if(req.headers['x-clarkwei-agent-token']!==hostToken){res.writeHead(403).end('{}');return;}
     if(req.url==='/api/ops') {
       res.end(JSON.stringify({code:0,data:{ops:[{id:'canvas.nodes.create',summary:'Create synthetic node',readOnly:false,scope:'canvas',params:{type:'object',properties:{canvasId:{type:'string'},expectedRevision:{type:'integer'},nodes:{type:'array',items:{type:'object'}}},required:['canvasId','expectedRevision','nodes']}}]}}));return;
     }
@@ -61,7 +70,7 @@ test('SIGKILL after a tool receipt preserves the original turn in history after 
     const opsPort=await listen(ops),modelPort=await listen(model);
     const reservation=createServer(),port=await listen(reservation);await new Promise(resolve=>reservation.close(resolve));
     base=`http://127.0.0.1:${port}`;
-    env={...process.env,BEEFTV_AGENT_DATA_DIR:directory,BEEFTV_AGENT_HOST_TOKEN:hostToken,BEEFTV_AGENT_PORT:String(port),BEEFTV_OPS_URL:`http://127.0.0.1:${opsPort}/api`,BEEFTV_AGENT_API:'openai-completions',BEEFTV_AGENT_MODEL:'synthetic',BEEFTV_AGENT_API_KEY:'synthetic-only',BEEFTV_AGENT_BASE_URL:`http://127.0.0.1:${modelPort}/v1`,BEEFTV_AGENT_TOTAL_REQUEST_BUDGET:'0',BEEFTV_AGENT_MAX_REQUESTS_PER_TURN:'40',BEEFTV_AGENT_TURN_TIMEOUT_MS:'180000'};
+    env={...process.env,CLARKWEITV_AGENT_DATA_DIR:directory,CLARKWEITV_AGENT_HOST_TOKEN:hostToken,CLARKWEITV_AGENT_PORT:String(port),CLARKWEITV_OPS_URL:`http://127.0.0.1:${opsPort}/api`,CLARKWEITV_AGENT_API:'openai-completions',CLARKWEITV_AGENT_MODEL:'synthetic',CLARKWEITV_AGENT_API_KEY:'synthetic-only',CLARKWEITV_AGENT_BASE_URL:`http://127.0.0.1:${modelPort}/v1`,CLARKWEITV_AGENT_TOTAL_REQUEST_BUDGET:'0',CLARKWEITV_AGENT_MAX_REQUESTS_PER_TURN:'40',CLARKWEITV_AGENT_TURN_TIMEOUT_MS:'180000'};
     await launch();
     const chat=api('/chat',{canvasId:'crash-canvas',message:'Keep this original user request.',turnId:'abcddc10',revisionBefore:1}).then(r=>r.text()).catch(()=>null);
     await waitFor(()=>writes===1,12000);

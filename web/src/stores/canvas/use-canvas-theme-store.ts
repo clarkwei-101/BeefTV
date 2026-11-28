@@ -9,7 +9,7 @@ type CanvasThemeStore = { theme: ThemeName; active: boolean; setTheme: (theme?: 
 /** 画布外观是编辑器状态，不能写入用户工作台的全局主题。 */
 export const useCanvasThemeStore = create<CanvasThemeStore>()(
     persist(
-        (set) => ({ theme: "dark", active: false, setTheme: (theme) => set({ theme: normalizeTheme(theme) }) }),
+        (set) => ({ theme: "light", active: false, setTheme: (theme) => set({ theme: normalizeTheme(theme) }) }),
         {
             // v2 intentionally drops the legacy key: older builds could persist
             // an incidental light fallback and later revive it while opening a canvas.

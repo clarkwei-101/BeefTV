@@ -2,9 +2,9 @@ package modelcatalog
 
 import "testing"
 
-// Regression: local channels must reach beeftv_proxy.py over IPv4.
+// Regression: local channels must reach clarkwei_proxy.py over IPv4.
 //
-// beeftv_proxy.py binds 0.0.0.0 (IPv4 only). Go's resolver prefers ::1 for
+// clarkwei_proxy.py binds 0.0.0.0 (IPv4 only). Go's resolver prefers ::1 for
 // "localhost", so a localhost base URL produced
 //
 //	dial tcp [::1]:8198: connect: connection refused

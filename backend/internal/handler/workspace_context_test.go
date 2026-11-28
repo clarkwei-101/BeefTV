@@ -74,10 +74,12 @@ func TestCurrentUserResolvesWorkspaceOwnerWithoutCookie(t *testing.T) {
 	if response.Code != http.StatusOK || response.Body.String() != "local" {
 		t.Fatalf("status = %d, body = %q; want cookie-free local owner", response.Code, response.Body.String())
 	}
-	// 公网账号体系（v14 迁移）要求 auth_sessions 表存在：它是登录会话存储，
-	// 与本地资源归属的 User 投影互不干扰。cookie-free 断言已在上面覆盖。
-	if !db.Migrator().HasTable("auth_sessions") {
-		t.Fatal("auth_sessions table missing: public account sessions have nowhere to persist")
+	// 账号系统已在 v15 退场：accounts / auth_sessions 都不应存在。
+	// cookie-free 的资源归属断言已在上面覆盖，且与账号表无关。
+	for _, table := range []string{"accounts", "auth_sessions"} {
+		if db.Migrator().HasTable(table) {
+			t.Fatalf("account system table %q still present after the account system was retired", table)
+		}
 	}
 }
 

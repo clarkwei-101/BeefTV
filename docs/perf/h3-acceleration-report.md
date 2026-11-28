@@ -2,7 +2,7 @@
 
 - 硬件：NVIDIA DGX Spark（GB10，sm_121，128GB 统一内存）
 - 服务端：ComfyUI 0.30.0 @ `192.168.1.193:8188`，torch 2.13.0+cu130，triton 3.7.1
-- 客户端：`beeftv_proxy.py`（Mac，`localhost:8198`）
+- 客户端：`clarkwei_proxy.py`（Mac，`localhost:8198`）
 - 启动参数：`--listen 0.0.0.0 --port 8188 --bf16-vae --preview-method auto --reserve-vram 4 --use-sage-attention`
 - 原始数据：[`h3-acceleration-results.json`](./h3-acceleration-results.json)
 
@@ -126,7 +126,7 @@ denoising 步耗从 1.78 s/it 波动到 92.11 s/it。
 | **TeaCache / CacheGen** | 未采用 | 属于 EasyCache 同类的缓存复用，同样在 H3 的音频分支上有已知的跨调度错缩放风险（ComfyUI#15326），与下面被禁用的项同源 |
 | **EasyCache** | **主动禁用** | 见第五节 |
 | **VAE tiling** | 未采用 | H3 输出 1344×768×121 帧，bf16 VAE 在 128GB 统一内存上不构成显存瓶颈；实测 `/health` 报告 `degraded: []`，没有 OOM 压力可解，收益无法测量 |
-| **Wan 2.1 加速** | **无法实测** | DGX 上 `models/wan_i2v/` 是空目录，Wan 权重从未下载。代理对 `wan` 请求已显式 alias 到 `minimax-h3`（`beeftv_proxy.py`，"Wan 2.1 is not installed on the DGX"），因此本机不存在可加速的 Wan 路径 |
+| **Wan 2.1 加速** | **无法实测** | DGX 上 `models/wan_i2v/` 是空目录，Wan 权重从未下载。代理对 `wan` 请求已显式 alias 到 `minimax-h3`（`clarkwei_proxy.py`，"Wan 2.1 is not installed on the DGX"），因此本机不存在可加速的 Wan 路径 |
 | **fp4 / 更激进的量化** | 未采用 | H3 未提供官方 fp4 权重；自行量化需完整验证音画同步与运动连贯性，超出"不允许回归"的边界 |
 
 ### 关于 torch.compile：三次误判的澄清
@@ -144,7 +144,7 @@ denoising 步耗从 1.78 s/it 波动到 92.11 s/it。
    但 ComfyUI 的 `TorchCompileModel` 节点在**运行期**把 `config.cpp_wrapper` 置回 `True`，
    `TORCHINDUCTOR_CPP_WRAPPER=0` 不生效。
 
-结论：`BEEFTV_H3_TORCH_COMPILE` 保持**默认关闭**。它不是"开了会变慢"，而是"在本机上开不起来"。
+结论：`CLARKWEITV_H3_TORCH_COMPILE` 保持**默认关闭**。它不是"开了会变慢"，而是"在本机上开不起来"。
 
 ## 五、`--lowvram` 与开机自启：本次修正的最大实际问题
 
@@ -201,8 +201,8 @@ step B 重放时缩放必然是错的。节点自己打印的加速比也不计�
 修复在 **ComfyUI 0.31.0**（`#15390`）。**本机是 v0.30.0，不含该修复**，因此即使有人手动
 打开这个开关，损坏照样发生。
 
-代码层面已拒绝：即使设置了 `BEEFTV_H3_EASYCACHE_THRESHOLD`，代理也会拒绝启用并打日志，
-除非显式设置 `BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1`。
+代码层面已拒绝：即使设置了 `CLARKWEITV_H3_EASYCACHE_THRESHOLD`，代理也会拒绝启用并打日志，
+除非显式设置 `CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1`。
 
 ### 附带发现：ComfyUI 版本落后于 H3 修复
 
@@ -224,7 +224,7 @@ step B 重放时缩放必然是错的。节点自己打印的加速比也不计�
 
 ## 七、兼容性回归
 
-加速改动全部集中在 H3 图构建函数（`build_minimax_h3_workflow`）内，`beeftv_proxy.py` 的
+加速改动全部集中在 H3 图构建函数（`build_minimax_h3_workflow`）内，`clarkwei_proxy.py` 的
 改动仅 3 个 hunk、27 行新增，未触及任何其它路径。以下为实测结果：
 
 | 链路 | 结果 |
@@ -258,9 +258,9 @@ python3 scripts/bench_h3_attention_ab.py --variants pytorch,sage
 python3 scripts/bench_h3_variants.py --variants int8,fp8,int8_compile
 
 # 5. 启动代理
-BEEFTV_H3_UNET=minimax_h3_fl2va_pruned_fp8_scaled.safetensors \
-  BEEFTV_PROXY_LISTEN=0.0.0.0 python3 beeftv_proxy.py
+CLARKWEITV_H3_UNET=minimax_h3_fl2va_pruned_fp8_scaled.safetensors \
+  CLARKWEITV_PROXY_LISTEN=0.0.0.0 python3 clarkwei_proxy.py
 ```
 
-注意 macOS 上必须显式 `BEEFTV_PROXY_LISTEN=0.0.0.0`：默认的 `"::"` 在 macOS 上会拒绝 IPv4，
+注意 macOS 上必须显式 `CLARKWEITV_PROXY_LISTEN=0.0.0.0`：默认的 `"::"` 在 macOS 上会拒绝 IPv4，
 导致端口处于 LISTEN 但 `127.0.0.1:8198` 连接被拒。

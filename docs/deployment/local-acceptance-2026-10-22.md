@@ -1,10 +1,10 @@
-# BeefTV 本机一键可用性 — 验收与修复报告
+# clarkweiTV 本机一键可用性 — 验收与修复报告
 
 生成时间：2026-10-22
 
 目标：只跑 `start.sh`，所有功能（图片 / 视频 / 音频 / 文字 / 助手）
 都跟 LibTV/Seedance 一样点击即用。所有改动按 bug 一个 commit 的方式
-落进 `backend/`、`agent-host/`、`beeftv_proxy.py`、`scripts/test_beeftv_proxy.py`。
+落进 `backend/`、`agent-host/`、`clarkwei_proxy.py`、`scripts/test_clarkwei_proxy.py`。
 
 ## 已修复并验证
 
@@ -24,11 +24,11 @@
 `host_command_missing`。
 **根因**：`BundledConfig` 只解析打包形态的
 `<exe>/../Resources/agent-host`，本机仓库里没有这套。
-**修复**：新增 `LocalHostConfig()`：先看 `BEEFTV_AGENT_HOST_DIR`，再从
+**修复**：新增 `LocalHostConfig()`：先看 `CLARKWEITV_AGENT_HOST_DIR`，再从
 CWD 向上找仓库内 `agent-host/`，并且要求目标目录同时有 `backend/`、
 `web/` 或 `AGENTS.md` 作为仓库根标记，避免误命中任意父级同名目录。
 优先使用随包 `runtime/bin/node`，缺失则回退 PATH 上的 node。
-`BEEFTV_AGENT_HOST_DISCOVERY=0` 显式关闭自动发现（handler 测试在
+`CLARKWEITV_AGENT_HOST_DISCOVERY=0` 显式关闭自动发现（handler 测试在
 `TestMain` 中关闭，让"本机没有宿主"的用例不再意外启动真实宿主）。
 **验证**：单元测试 5 项覆盖显式 / 优先 / 缺入口 / 无标记祖先；本地
 boot 后日志显示
@@ -118,7 +118,7 @@ postinstall 步骤。
 
 ## 已编写但未在上线运行验证的脚本
 
-- `scripts/test_beeftv_proxy.py`：12 项 pytest（请求契约 + 工具参数归一）。
+- `scripts/test_clarkwei_proxy.py`：12 项 pytest（请求契约 + 工具参数归一）。
 - `scripts/probe_frontend_paths.py`：逐条比对前端的 `(method, path)` 与
   后端注册入口；缺哪个一目了然。
 - `agent-host/` 内 89 项 bun test（仅新增 1 项媒体账本测试随提交；其余
@@ -145,7 +145,7 @@ postinstall 步骤。
 
 ### 助手（端到端）
 - `GET /api/assistant/status`：`available=true, model=deepseek-v4-flash`。
-- UI 会话用 owner token 签发：`X-Beeftv-Ui-Session: ...`。
+- UI 会话用 owner token 签发：`X-Clarkwei-Ui-Session: ...`。
 - `POST /api/assistant/chat`：
   - 创建节点「E2E 验证节点」→ 真实写入 SQLite，revision 3→4，
     `toolCalls=[canvas.get, canvas.nodes.create]` 全成功；
@@ -309,7 +309,7 @@ Bun 的 test runner 在这种情况下既不推进也不超时退出。
    —— 这正是当时 git 看起来"仓库损坏"的真正原因：不是仓库坏了，是盘满了。
 3. 空间来源：25 个 Time Machine 本地快照
    （`com.apple.TimeMachine.2026-10-21-*.local`）叠加测试残留
-   （`/var/folders/.../T/beeftv-archive-restore-server-*` 每次约 46 MB，
+   （`/var/folders/.../T/clarkwei-archive-restore-server-*` 每次约 46 MB，
    被中断的跑测会留下多份），以及
    `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`
 
@@ -324,9 +324,9 @@ Bun 的 test runner 在这种情况下既不推进也不超时退出。
 
 - `web/test/canvas-archive-sqlite-restore.test.ts` 的 `afterAll` 只
   `rmSync(serverBin)` 删二进制，**没有 kill 掉仍存活的子进程**；
-  跑测被中断（Ctrl-C / SIGTRAP）时 `beeftv-archive-restore-server-<pid>`
+  跑测被中断（Ctrl-C / SIGTRAP）时 `clarkwei-archive-restore-server-<pid>`
   会变成孤儿进程留在 `/var/folders/.../T/`，每次约 46 MB。
-  跑测前应先 `pkill -f beeftv-archive-restore-server`。
+  跑测前应先 `pkill -f clarkwei-archive-restore-server`。
 - 本机磁盘在 100% 满时，APFS 的 `read()` 会返回 `ETIMEDOUT`，
   表现为"文件存在但读不出来"，看起来像文件损坏。
   **遇到 `no space left on device` / 读取 ETIMEDOUT，先查 `df -h`。**
@@ -360,7 +360,7 @@ open http://localhost:3000
 ```
 
 - 后端走 `bin/env: CANVAS_CORS_ORIGINS=http://localhost:3000`，允许 dev 前端联通。
-- 代理 `BEEFTV_PROXY_LISTEN=0.0.0.0`（AGENTS.md §10 macOS IPv4 修复保留）。
+- 代理 `CLARKWEITV_PROXY_LISTEN=0.0.0.0`（AGENTS.md §10 macOS IPv4 修复保留）。
 - 渠道读写由 `configure_channels()` 配置 7 个本地 channel，
   DGX Spark 上 `flux / sdxl / minimax-h3 / wan 2.1 / deepseek-v4-flash`、
   Mac Studio 上 `qwen3 / piper`。

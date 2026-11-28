@@ -16,16 +16,18 @@ const (
 	platformDarwinARM64  = "darwin-arm64"
 	platformDarwinAMD64  = "darwin-amd64"
 	platformWindowsAMD64 = "windows-amd64"
-	macExecutableRel     = "Contents/MacOS/BeefTV"
-	windowsExecutable    = "BeefTV.exe"
+	macExecutableRel     = "Contents/MacOS/clarkweiTV"
+	windowsExecutable    = "clarkweiTV.exe"
 	pluginDirName        = "plugin-packages"
-	pluginSuffix         = ".beeftv-plugin"
+	pluginSuffix         = ".clarkwei-plugin"
+	// 改名前打包的归档里插件仍是旧扩展名，归档校验必须同时接受。
+	legacyPluginSuffix   = ".beeftv-plugin"
 )
 
 func cmdPackage(args []string, stdout, stderr io.Writer) error {
 	fs := newFlagSet("package", stderr)
 	platform := fs.String("platform", "", "darwin-arm64, darwin-amd64, or windows-amd64")
-	input := fs.String("input", "", "BeefTV.app, a directory containing it, or a Windows bin directory with BeefTV.exe")
+	input := fs.String("input", "", "clarkweiTV.app, a directory containing it, or a Windows bin directory with clarkweiTV.exe")
 	output := fs.String("output", "", "output zip path")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -61,7 +63,7 @@ func packageBundle(platform, input, output string) error {
 	if err := os.MkdirAll(filepath.Dir(output), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(output), ".beeftv-update-*.zip")
+	tmp, err := os.CreateTemp(filepath.Dir(output), ".clarkwei-update-*.zip")
 	if err != nil {
 		return err
 	}
@@ -111,14 +113,14 @@ func resolveBundleRoot(platform, input string) (string, error) {
 		if info.Mode()&os.ModeSymlink != 0 {
 			return "", fmt.Errorf("package input must be a real directory, not a symlink")
 		}
-		if info.IsDir() && filepath.Base(abs) == "BeefTV.app" {
+		if info.IsDir() && filepath.Base(abs) == "clarkweiTV.app" {
 			return abs, nil
 		}
-		candidate := filepath.Join(abs, "BeefTV.app")
+		candidate := filepath.Join(abs, "clarkweiTV.app")
 		if st, err := os.Stat(candidate); err == nil && st.IsDir() {
 			return candidate, nil
 		}
-		return "", fmt.Errorf("macOS package input must be BeefTV.app or a directory containing BeefTV.app")
+		return "", fmt.Errorf("macOS package input must be clarkweiTV.app or a directory containing clarkweiTV.app")
 	case platformWindowsAMD64:
 		if info.Mode().IsRegular() && strings.EqualFold(filepath.Base(abs), windowsExecutable) {
 			return filepath.Dir(abs), nil
@@ -129,7 +131,7 @@ func resolveBundleRoot(platform, input string) (string, error) {
 				return abs, nil
 			}
 		}
-		return "", fmt.Errorf("Windows package input must contain BeefTV.exe")
+		return "", fmt.Errorf("Windows package input must contain clarkweiTV.exe")
 	default:
 		return "", fmt.Errorf("unsupported platform %q", platform)
 	}
@@ -278,7 +280,7 @@ func validateArchive(platform, zipPath string) error {
 	agentPrefix := "agent-host/"
 	nodeRelative := "runtime/node.exe"
 	if strings.HasPrefix(platform, "darwin-") {
-		agentPrefix = "BeefTV.app/Contents/Resources/agent-host/"
+		agentPrefix = "clarkweiTV.app/Contents/Resources/agent-host/"
 		nodeRelative = "runtime/bin/node"
 	}
 	requiredAgent := map[string]bool{"server.mjs": false, "session-identity.mjs": false, "package.json": false, nodeRelative: false, "node_modules/@earendil-works/pi-coding-agent/package.json": false}
@@ -306,16 +308,16 @@ func validateArchive(platform, zipPath string) error {
 			return fmt.Errorf("zip entry %s is user database data and cannot ship in an updater archive", name)
 		}
 		switch {
-		case name == "BeefTV.app/"+macExecutableRel || name == "BeefTV.app/"+macExecutableRel+"/":
+		case name == "clarkweiTV.app/"+macExecutableRel || name == "clarkweiTV.app/"+macExecutableRel+"/":
 			hasMacExec = true
 			if file.Mode()&0o111 == 0 {
-				return fmt.Errorf("BeefTV.app/%s must retain executable mode", macExecutableRel)
+				return fmt.Errorf("clarkweiTV.app/%s must retain executable mode", macExecutableRel)
 			}
 		case name == windowsExecutable:
 			hasWinExec = true
-		case strings.HasPrefix(name, pluginDirName+"/") && strings.HasSuffix(name, pluginSuffix) && file.Mode().IsRegular():
+		case strings.HasPrefix(name, pluginDirName+"/") && isPluginArchiveName(name) && file.Mode().IsRegular():
 			pluginCount++
-		case strings.HasPrefix(name, "BeefTV.app/Contents/Resources/"+pluginDirName+"/") && strings.HasSuffix(name, pluginSuffix) && file.Mode().IsRegular():
+		case strings.HasPrefix(name, "clarkweiTV.app/Contents/Resources/"+pluginDirName+"/") && isPluginArchiveName(name) && file.Mode().IsRegular():
 			pluginCount++
 		}
 	}
@@ -330,14 +332,14 @@ func validateArchive(platform, zipPath string) error {
 			return fmt.Errorf("macOS archive must not contain %s", windowsExecutable)
 		}
 		if !hasMacExec {
-			return fmt.Errorf("macOS archive must contain BeefTV.app/%s", macExecutableRel)
+			return fmt.Errorf("macOS archive must contain clarkweiTV.app/%s", macExecutableRel)
 		}
 		if pluginCount == 0 {
 			return fmt.Errorf("macOS archive must contain Contents/Resources/%s/*%s", pluginDirName, pluginSuffix)
 		}
 	case platformWindowsAMD64:
 		if hasMacExec {
-			return fmt.Errorf("Windows archive must not contain BeefTV.app")
+			return fmt.Errorf("Windows archive must not contain clarkweiTV.app")
 		}
 		if !hasWinExec {
 			return fmt.Errorf("Windows archive must contain %s at the zip root", windowsExecutable)
@@ -347,6 +349,14 @@ func validateArchive(platform, zipPath string) error {
 		}
 	}
 	return nil
+}
+
+// isPluginArchiveName reports whether an archive entry name is a plugin
+// package. Both the current and the pre-rename extension are accepted so an
+// archive built by an older release still validates.
+func isPluginArchiveName(name string) bool {
+	lowered := strings.ToLower(name)
+	return strings.HasSuffix(lowered, pluginSuffix) || strings.HasSuffix(lowered, legacyPluginSuffix)
 }
 
 func rejectUnsafeZipName(name string) error {
@@ -380,10 +390,10 @@ func rejectUserDataDir(root string) error {
 		return err
 	}
 	slash := filepath.ToSlash(abs)
-	if strings.Contains(slash, "/Application Support/BeefTV") && !strings.Contains(slash, "BeefTV.app") {
+	if strings.Contains(slash, "/Application Support/clarkweiTV") && !strings.Contains(slash, "clarkweiTV.app") {
 		return fmt.Errorf("refusing to package the macOS user data directory")
 	}
-	if runtime.GOOS == "windows" && strings.Contains(strings.ToLower(slash), "/appdata/roaming/beeftv") {
+	if runtime.GOOS == "windows" && strings.Contains(strings.ToLower(slash), "/appdata/roaming/clarkwei") {
 		return fmt.Errorf("refusing to package the Windows user data directory")
 	}
 	return nil
@@ -452,5 +462,5 @@ func fileSHA256AndSize(path string) (string, int64, error) {
 }
 
 func artifactFileName(version, platform string) string {
-	return fmt.Sprintf("BeefTV-%s-%s.zip", version, platform)
+	return fmt.Sprintf("clarkweiTV-%s-%s.zip", version, platform)
 }

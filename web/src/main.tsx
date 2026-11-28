@@ -10,8 +10,9 @@ import "@fontsource-variable/jetbrains-mono";
 // 完成），整条启动链就永远挂住，页面停在加载动画上、React 从未挂载。
 import "./styles/antd-reset.css";
 import "./styles/globals.css";
-import "./styles/beeftv-local-overrides.css";
+import "./styles/clarkweitv-local-overrides.css";
 import { bootstrapAppearance } from "@/services/appearance-bootstrap";
+import { captureAccessTokenFromLocation } from "@/services/api/access-token";
 import { bootstrapDesktopRuntime } from "@/services/desktop-runtime";
 import { hydrateLocalCanvasProjectsFromBackend } from "@/services/local-workspace-repository";
 import { healStaleDeployment, watchChunkLoadFailures } from "@/services/stale-deployment-healer";
@@ -33,7 +34,7 @@ function reportBootstrapFailure(error: unknown) {
     root.innerHTML = "";
     const container = document.createElement("div");
     container.style.cssText =
-        "min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#0f0f0f;color:#f4f4f5";
+        "min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#ffffff;color:#1f2937";
     const box = document.createElement("div");
     box.style.cssText = "max-width:520px;text-align:center;line-height:1.6";
     const title = document.createElement("h1");
@@ -49,7 +50,7 @@ function reportBootstrapFailure(error: unknown) {
     retry.type = "button";
     retry.textContent = "重新加载";
     retry.style.cssText =
-        "cursor:pointer;border:0;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,#6366F1,#8B5CF6)";
+        "cursor:pointer;border:0;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,#2563eb,#1d4ed8)";
     retry.addEventListener("click", () => window.location.reload());
     box.append(title, detail, hint, retry);
     container.append(box);
@@ -88,6 +89,11 @@ function importApplicationWithTimeout() {
 }
 
 async function startApplication() {
+    // 公网实例可能配置了部署级访问令牌（CANVAS_ACCESS_TOKEN）。带令牌的链接
+    // 第一次打开时，地址栏里的 ?access_token= 是令牌的唯一来源 —— 必须先把它
+    // 收进本地存储，再发任何业务请求，否则写操作会拿到 401。
+    captureAccessTokenFromLocation();
+
     // 先确认手上的 index.html 不是旧版本：旧版本会引用已经被删除的 chunk，
     // 导致动态 import 失败。检测到版本过期就先强制重载，别再往下走。
     if (await healStaleDeployment()) return;

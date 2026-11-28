@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const CurrentSchemaVersion int64 = 14
+const CurrentSchemaVersion int64 = 15
 
 type localSchemaMigration struct {
 	Version   int64 `gorm:"primaryKey;autoIncrement:false"`
@@ -88,6 +88,7 @@ func canonicalLocalMigrations() []localMigration {
 		{version: 12, name: "canvas-library-drawings", apply: migrateCanvasLibrarySchema},
 		{version: 13, name: "upload-reservation-witness", apply: migrateUploadReservationWitness},
 		{version: 14, name: "public-auth-accounts", apply: migratePublicAuthAccounts},
+		{version: 15, name: "retire-account-system", destructive: true, apply: migrateRetireAccountSystem},
 	}
 }
 
@@ -180,24 +181,32 @@ func migrateProductAgentSchema(tx *gorm.DB) error {
 	return ensureTaskUserClientOpIndex(tx)
 }
 
+// migratePublicAuthAccounts 曾用于建立公网账号表（accounts / auth_sessions）。
+// clarkweiTV 已移除账号系统，v15 会删掉这两张表；v14 的迁移身份必须保留
+// （账本不可改写），因此这里不再创建任何表。
+//
+// 注意：如果 v14 在某些库上还没执行过，v15 会在它之后把表删掉；这里返回
+// nil 是安全的，因为 v14 从不建表，v15 的 DropTable 也就无事可做。
 func migratePublicAuthAccounts(tx *gorm.DB) error {
-	// 旧版托管 schema 的 auth_sessions 没有 token_hash（它按 user_id 存会话）。
-	// v2 迁移会删除这张表，但 v2 的版本号在历史预览分支上可能被占用而没有真正
-	// 执行过，于是这张旧表会活到 v14。此时 AutoMigrate 只会往旧表上补列，
-	// 旧行的 token_hash 全为空，登录时唯一索引会直接冲突。清理掉它再重建。
-	if tx.Migrator().HasTable("auth_sessions") {
-		hasTokenHash, err := sqliteHasColumn(tx, "auth_sessions", "token_hash")
-		if err != nil {
-			return err
+	return nil
+}
+
+// migrateRetireAccountSystem 删除账号系统留下的表。
+//
+// 这是破坏性迁移：accounts 里存着历史用户名与密码哈希，auth_sessions 里存着
+// 会话令牌哈希。两者都没有继续保留的价值——实例只有一个工作区主人，资源归属
+// 由 user_id 列里的工作区 ID 决定，与账号无关。
+//
+// 注意：user_id / owner_id 列一律保留。它们存的是工作区 ID，不是账号 ID，
+// 删除它们会连带丢掉全部资源归属关系。
+func migrateRetireAccountSystem(tx *gorm.DB) error {
+	for _, table := range []string{"auth_sessions", "accounts"} {
+		if !tx.Migrator().HasTable(table) {
+			continue
 		}
-		if !hasTokenHash {
-			if err := tx.Migrator().DropTable("auth_sessions"); err != nil {
-				return fmt.Errorf("清理旧版会话表: %w", err)
-			}
+		if err := tx.Migrator().DropTable(table); err != nil {
+			return fmt.Errorf("删除账号系统遗留表 %s: %w", table, err)
 		}
-	}
-	if err := tx.AutoMigrate(&model.Account{}, &model.AuthSession{}); err != nil {
-		return fmt.Errorf("迁移公网账号结构: %w", err)
 	}
 	return nil
 }
@@ -496,9 +505,12 @@ func requireReconciledSchema(db *gorm.DB) error {
 			return fmt.Errorf("本地上传预留表缺失，请启用自动迁移")
 		}
 	}
-	if version >= 14 {
-		if err := requirePublicAuthSchema(db); err != nil {
-			return err
+	if version >= 15 {
+		// 账号系统已在 v15 退场：这两张表必须不存在。
+		for _, table := range []string{"accounts", "auth_sessions"} {
+			if db.Migrator().HasTable(table) {
+				return fmt.Errorf("本地数据库仍残留账号系统表 %s，请启用自动迁移", table)
+			}
 		}
 	}
 	return nil

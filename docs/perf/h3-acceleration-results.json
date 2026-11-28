@@ -95,7 +95,7 @@
     "samples_s": [274.4, 284.5, 328.9, 370.1, 448.8],
     "best_sample_s": 274.4,
     "claimed_speedup": "1.20x versus the 340.4s baseline, but only on the best sample; see noise_floor",
-    "measured_via": "real proxy path (beeftv_proxy.py -> DGX ComfyUI) for the 284.5s sample, benchmark script for the rest",
+    "measured_via": "real proxy path (clarkwei_proxy.py -> DGX ComfyUI) for the 284.5s sample, benchmark script for the rest",
     "output_verified": "2630965 byte MP4, 1344x768, 124 frames, AAC stereo, 5.167s, audio track mean -13.9 dB (not silent), frames visually confirmed"
   }
 }

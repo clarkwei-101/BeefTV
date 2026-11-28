@@ -443,6 +443,20 @@ function classifyUnknown(error: unknown, context: GenerationFailureContext): Cla
     if (typeof error === "object" && error) {
     const record = error as Record<string, unknown>;
         if (record.reason === "local_storage_failed") return { category: "local_storage", ...LOCAL_TASK_ADMISSION_FAILURE, fromCode: true, retryable: false };
+        // A truncated upload is a transport failure: the multipart body did not
+        // finish arriving. The backend already classified it (`reason=
+        // upload_truncated`), so honour that instead of re-deriving a category
+        // from the message text — which used to land on `input_inaccessible`
+        // ("参考素材无法读取") and sent the user to inspect a perfectly good file.
+        if (typeof record.reason === "string" && record.reason === TRUNCATED_UPLOAD_REASON) {
+            return {
+                category: "network",
+                reason: "上传连接被中断，素材没有完整传到服务器",
+                action: "请重试，或换一张更小的素材",
+                fromCode: true,
+                retryable: true,
+            };
+        }
         if (record.name === "ApiError" && record.reason === "quota_exceeded") {
             return { category: "quota_limit", reason: sanitizeProviderText(String(record.message || "工作区用量已达到上限")), action: "请清理不需要的任务记录或素材后重试", fromCode: true, retryable: false };
         }
@@ -554,6 +568,18 @@ function classifyText(raw: string): Classified {
     }
     const storage = resourceStorageFailureMessage(text);
     if (storage) return { category: "input_inaccessible", reason: storage.replace(/。$/, ""), action: "", retryable: false };
+    // A truncated multipart body never reached the backend intact, so the raw
+    // `multipart: NextPart: EOF` reaches us as plain text. Classify it as a
+    // retryable transport failure BEFORE anything else can read it as an
+    // unreadable asset.
+    if (isTruncatedUploadText(text)) {
+        return {
+            category: "network",
+            reason: "上传连接被中断，素材没有完整传到服务器",
+            action: "请重试，或换一张更小的素材",
+            retryable: true,
+        };
+    }
     const fields = extractProviderFields(text);
     // Inspect only the error message, never JSON request echoes or debug fields.
     const databaseMessage = fields.code || fields.type || fields.message || fields.status || /^[{[]/.test(text) ? fields.message : text;
@@ -1064,6 +1090,13 @@ function providerPayloadMessage(payload: unknown): string {
 
 function resourceStorageFailureMessage(value: string) {
     if (!value) return "";
+    // A truncated upload is a TRANSPORT failure, not a storage failure. The
+    // backend reports it as `reason=upload_truncated` (the multipart body was
+    // cut off mid-flight), and the raw symptom is `multipart: NextPart: EOF`.
+    // It must never be dressed up as "the asset cannot be read" or "the object
+    // storage is misconfigured" — both send the user off to inspect a file and
+    // a configuration that are perfectly fine.
+    if (isTruncatedUploadText(value)) return "";
     if (isLocalRuntimeMode() && /(?:参考(?:图片|媒体)上传失败|OSS 上传失败|对象存储|腾讯云 COS|七牛云)/i.test(value)) {
         return "本地参考素材保存失败，请检查本地资源目录后重试。";
     }
@@ -1072,4 +1105,29 @@ function resourceStorageFailureMessage(value: string) {
         return "参考素材上传到对象存储失败，请检查对象存储配置后重试。";
     }
     return "";
+}
+
+// Truncated-upload detection.
+//
+// The backend sets `reason=upload_truncated` when the multipart body arrived
+// incomplete (see backend/internal/handler/upload_multipart_error.go). The
+// same condition reaches the frontend as a raw Go multipart error
+// (`multipart: NextPart: EOF`) when the failure happens before the backend
+// can classify it. Both mean "the body did not finish arriving", which is
+// retryable — unlike a genuinely malformed request (`invalid_argument`).
+const TRUNCATED_UPLOAD_REASON = "upload_truncated";
+
+function isTruncatedUploadText(value: string): boolean {
+    if (!value) return false;
+    const normalized = value.toLowerCase();
+    if (normalized.includes(TRUNCATED_UPLOAD_REASON)) return true;
+    if (normalized.includes("multipart: nextpart")) return true;
+    if (/multipart[^\n]{0,40}eof/i.test(value)) return true;
+    // The backend's own copy for a truncated body.
+    if (/上传连接被中断|没有完整传到服务器|素材没有完整/.test(value)) return true;
+    // A bare "unexpected EOF" only means a truncated body when the failure is
+    // about an upload — the same words in other contexts are not transport
+    // failures.
+    if (/upload|上传/i.test(value) && /\b(?:unexpected eof|eof)\b/i.test(value)) return true;
+    return false;
 }

@@ -3,13 +3,13 @@
 set -Eeuo pipefail
 
 REPOSITORY_REF="${REPOSITORY_REF:-main}"
-INSTALL_DIR="${INSTALL_DIR:-/opt/beeftv}"
+INSTALL_DIR="${INSTALL_DIR:-/opt/clarkwei}"
 CANVAS_HTTP_PORT="${CANVAS_HTTP_PORT:-3000}"
 REQUESTED_IMAGE_TAG="${CANVAS_IMAGE_TAG:-}"
 CANVAS_IMAGE_TAG="${REQUESTED_IMAGE_TAG:-latest}"
 CANVAS_IMAGE_TAG="${CANVAS_IMAGE_TAG#v}"
 COMPOSE_FILE="docker-compose.deploy.yml"
-COMPOSE_URL="${COMPOSE_URL:-https://raw.githubusercontent.com/glanderness/BeefTV/${REPOSITORY_REF}/${COMPOSE_FILE}}"
+COMPOSE_URL="${COMPOSE_URL:-https://raw.githubusercontent.com/glanderness/clarkweiTV/${REPOSITORY_REF}/${COMPOSE_FILE}}"
 
 step() {
     printf '\n==> %s\n' "$1"

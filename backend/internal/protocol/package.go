@@ -8,17 +8,82 @@ import (
 	"io"
 	"os"
 	"path"
+	"sort"
 	"strings"
 )
 
 const (
-	PluginPackageFormat    = "beeftv.plugin/package-v1"
-	PluginPackageExtension = ".beeftv-plugin"
+	PluginPackageFormat    = "clarkwei.plugin/package-v1"
+	PluginPackageExtension = ".clarkwei-plugin"
 	PluginPackageMaxBytes  = 48 << 20
 	PluginManifestMaxBytes = 512 << 10
 	pluginPackageMaxFiles  = 256
 	pluginPackageMaxEntry  = 16 << 20
 )
+
+// LegacyPluginPackageExtension is the pre-rename package extension. Packages
+// built by an older release keep their old suffix, so directory scans must
+// still recognise them instead of silently skipping the plugin.
+const LegacyPluginPackageExtension = ".beeftv-plugin"
+
+// HasPluginPackageExtension reports whether name carries the current or the
+// legacy plugin package extension.
+func HasPluginPackageExtension(name string) bool {
+	lowered := strings.ToLower(name)
+	return strings.HasSuffix(lowered, PluginPackageExtension) ||
+		strings.HasSuffix(lowered, LegacyPluginPackageExtension)
+}
+
+// PluginPackageStem returns the package name without its extension.
+//
+// A package can exist on disk under either the current or the legacy
+// extension. The stem is what identifies the PLUGIN, so a directory holding
+// both copies of the same plugin collapses to one stem.
+func PluginPackageStem(name string) string {
+	lowered := strings.ToLower(name)
+	for _, extension := range []string{PluginPackageExtension, LegacyPluginPackageExtension} {
+		if strings.HasSuffix(lowered, extension) {
+			return name[:len(name)-len(extension)]
+		}
+	}
+	return name
+}
+
+// SelectCanonicalPluginPackageFiles picks one file per plugin stem.
+//
+// A rename that rewrites packages can leave BOTH the old-suffixed and the
+// new-suffixed copy of the same plugin in the official package directory. The
+// manifest id inside both is identical, so loading every file yields a
+// duplicate provider id and the whole registry fails to boot.
+//
+// The current extension wins; the legacy copy is only used when the current
+// one is absent. Same stem, different plugins cannot collide because the
+// stem is the plugin's identity.
+func SelectCanonicalPluginPackageFiles(names []string) []string {
+	canonical := make(map[string]string, len(names))
+	for _, name := range names {
+		if !HasPluginPackageExtension(name) {
+			continue
+		}
+		stem := PluginPackageStem(name)
+		existing, seen := canonical[stem]
+		if !seen {
+			canonical[stem] = name
+			continue
+		}
+		// Prefer the current extension over the legacy one.
+		if strings.HasSuffix(strings.ToLower(existing), LegacyPluginPackageExtension) &&
+			strings.HasSuffix(strings.ToLower(name), PluginPackageExtension) {
+			canonical[stem] = name
+		}
+	}
+	result := make([]string, 0, len(canonical))
+	for _, name := range canonical {
+		result = append(result, name)
+	}
+	sort.Strings(result)
+	return result
+}
 
 // PluginPackage is the transport envelope for every uploaded plugin. The
 // manifest remains the single capability contract; files are optional runtime

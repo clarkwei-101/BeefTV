@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "beeftv-agent-host",
+      "name": "clarkwei-agent-host",
       "dependencies": {
         "@earendil-works/pi-coding-agent": "0.87.1",
       },

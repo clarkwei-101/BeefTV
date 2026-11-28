@@ -57,17 +57,18 @@ func (c *Runtime) reconcileBuiltIns(stored []RegistryRecord) ([]RegistryRecord, 
 		return nil, fmt.Errorf("读取官方插件目录失败：%w", err)
 	}
 	builtInIDs := make(map[string]struct{}, len(entries)+2)
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), protocol.PluginPackageExtension) {
-			continue
-		}
-		packageData, err := os.ReadFile(filepath.Join(officialDir, entry.Name()))
+	// A rename can leave both the current-suffixed and the legacy-suffixed
+	// copy of the same plugin in the directory. Loading both would register
+	// the same provider id twice and fail the whole boot, so one file per
+	// plugin stem is loaded.
+	for _, entryName := range protocol.SelectCanonicalPluginPackageFiles(directoryEntryNames(entries)) {
+		packageData, err := os.ReadFile(filepath.Join(officialDir, entryName))
 		if err != nil {
-			return nil, fmt.Errorf("读取官方插件包 %s：%w", entry.Name(), err)
+			return nil, fmt.Errorf("读取官方插件包 %s：%w", entryName, err)
 		}
 		pkg, err := parseOfficialPluginPackage(packageData)
 		if err != nil {
-			return nil, fmt.Errorf("校验官方插件包 %s：%w", entry.Name(), err)
+			return nil, fmt.Errorf("校验官方插件包 %s：%w", entryName, err)
 		}
 		if strings.HasPrefix(strings.TrimSpace(pkg.Manifest.Runtime.Backend), "host:") {
 			return nil, fmt.Errorf("官方插件 %q 不能依赖 host 执行器", pkg.Manifest.Metadata.ID)
@@ -99,7 +100,7 @@ func (c *Runtime) reconcileBuiltIns(stored []RegistryRecord) ([]RegistryRecord, 
 		}
 		now := time.Now().UTC()
 		next := RegistryRecord{
-			ID: id, Raw: manifestData, Source: OriginOfficial, FileName: entry.Name(),
+			ID: id, Raw: manifestData, Source: OriginOfficial, FileName: entryName,
 			PackagePath: packageName, PackageSHA256: hash, InstalledAt: now, UpdatedAt: now,
 		}
 		if !record.InstalledAt.IsZero() {
@@ -155,4 +156,18 @@ func (c *Runtime) reconcileBuiltIns(stored []RegistryRecord) ([]RegistryRecord, 
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
 	return result, nil
+}
+
+// directoryEntryNames returns the file names in a directory read, skipping
+// subdirectories. Plugin package directories also contain the unpacked
+// source tree next to the packaged archive; only the archive is loadable.
+func directoryEntryNames(entries []os.DirEntry) []string {
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		names = append(names, entry.Name())
+	}
+	return names
 }

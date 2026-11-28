@@ -1,4 +1,4 @@
-// BeefTV 内置 pi 会话宿主（正式）：HTTP 适配器。
+// clarkweiTV 内置 pi 会话宿主（正式）：HTTP 适配器。
 // SDK 会话所有权在 session-owner.mjs；画布操作桥在 operation-bridge.mjs。
 import http from 'node:http';
 import fs from 'node:fs';
@@ -15,36 +15,36 @@ import { createDurableRequestBudget } from './durable-request-budget.mjs';
 import { createOperationBridge } from './operation-bridge.mjs';
 import { TURN_ENTRY_TYPE, createSessionStore } from './session-owner.mjs';
 
-const OPS_URL = (process.env.BEEFTV_OPS_URL || 'http://127.0.0.1:18090/api').replace(/\/+$/, '');
-const HOST_TOKEN = process.env.BEEFTV_AGENT_HOST_TOKEN || '';
-const DESKTOP_TOKEN = process.env.BEEFTV_AGENT_DESKTOP_TOKEN || '';
-const ALLOWED_ORIGIN = process.env.BEEFTV_AGENT_ALLOWED_ORIGIN || '';
-const DATA_DIR = process.env.BEEFTV_AGENT_DATA_DIR || '';
-const LISTEN_FD = Number(process.env.BEEFTV_AGENT_LISTEN_FD || 0);
-const PORT_RAW = String(process.env.BEEFTV_AGENT_PORT || '').trim();
-const INSTANCE_NONCE = process.env.BEEFTV_AGENT_INSTANCE_NONCE || '';
-const LIFETIME_STDIN = process.env.BEEFTV_AGENT_LIFETIME_STDIN === '1';
+const OPS_URL = (process.env.CLARKWEITV_OPS_URL || 'http://127.0.0.1:18090/api').replace(/\/+$/, '');
+const HOST_TOKEN = process.env.CLARKWEITV_AGENT_HOST_TOKEN || '';
+const DESKTOP_TOKEN = process.env.CLARKWEITV_AGENT_DESKTOP_TOKEN || '';
+const ALLOWED_ORIGIN = process.env.CLARKWEITV_AGENT_ALLOWED_ORIGIN || '';
+const DATA_DIR = process.env.CLARKWEITV_AGENT_DATA_DIR || '';
+const LISTEN_FD = Number(process.env.CLARKWEITV_AGENT_LISTEN_FD || 0);
+const PORT_RAW = String(process.env.CLARKWEITV_AGENT_PORT || '').trim();
+const INSTANCE_NONCE = process.env.CLARKWEITV_AGENT_INSTANCE_NONCE || '';
+const LIFETIME_STDIN = process.env.CLARKWEITV_AGENT_LIFETIME_STDIN === '1';
 if (!LISTEN_FD && !PORT_RAW) {
-  console.error('agent-host: 缺少 BEEFTV_AGENT_PORT 或 BEEFTV_AGENT_LISTEN_FD（由产品启动链注入）');
+  console.error('agent-host: 缺少 CLARKWEITV_AGENT_PORT 或 CLARKWEITV_AGENT_LISTEN_FD（由产品启动链注入）');
   process.exit(2);
 }
 const PORT = Number(PORT_RAW || 0);
-const MODEL_ID = (process.env.BEEFTV_AGENT_MODEL || '').trim();
-const MODEL_API = (process.env.BEEFTV_AGENT_API || 'openai-completions').trim();
-const BASE_URL = (process.env.BEEFTV_AGENT_BASE_URL || '').replace(/\/+$/, '');
-const API_KEY = process.env.BEEFTV_AGENT_API_KEY || '';
-const MAX_OUTPUT_TOKENS = Number(process.env.BEEFTV_AGENT_MAX_TOKENS || 4096);
-const CONTEXT_WINDOW = Number(process.env.BEEFTV_AGENT_CONTEXT_WINDOW || 200000);
-const TURN_TIMEOUT_MS = Number(process.env.BEEFTV_AGENT_TURN_TIMEOUT_MS || 180000);
-const MAX_REQUESTS_PER_TURN = Number(process.env.BEEFTV_AGENT_MAX_REQUESTS_PER_TURN || 40);
-const MAX_TOOL_STEPS_PER_TURN = Number(process.env.BEEFTV_AGENT_MAX_TOOL_STEPS_PER_TURN || 40);
-const LIFETIME_REQUEST_BUDGET = Number(process.env.BEEFTV_AGENT_TOTAL_REQUEST_BUDGET || 0);
+const MODEL_ID = (process.env.CLARKWEITV_AGENT_MODEL || '').trim();
+const MODEL_API = (process.env.CLARKWEITV_AGENT_API || 'openai-completions').trim();
+const BASE_URL = (process.env.CLARKWEITV_AGENT_BASE_URL || '').replace(/\/+$/, '');
+const API_KEY = process.env.CLARKWEITV_AGENT_API_KEY || '';
+const MAX_OUTPUT_TOKENS = Number(process.env.CLARKWEITV_AGENT_MAX_TOKENS || 4096);
+const CONTEXT_WINDOW = Number(process.env.CLARKWEITV_AGENT_CONTEXT_WINDOW || 200000);
+const TURN_TIMEOUT_MS = Number(process.env.CLARKWEITV_AGENT_TURN_TIMEOUT_MS || 180000);
+const MAX_REQUESTS_PER_TURN = Number(process.env.CLARKWEITV_AGENT_MAX_REQUESTS_PER_TURN || 40);
+const MAX_TOOL_STEPS_PER_TURN = Number(process.env.CLARKWEITV_AGENT_MAX_TOOL_STEPS_PER_TURN || 40);
+const LIFETIME_REQUEST_BUDGET = Number(process.env.CLARKWEITV_AGENT_TOTAL_REQUEST_BUDGET || 0);
 const MAX_BODY_BYTES = 64 * 1024;
-const READ_ONLY_MODE = process.env.BEEFTV_AGENT_READ_ONLY === '1';
-const PROVIDER_ID = 'beeftv';
+const READ_ONLY_MODE = process.env.CLARKWEITV_AGENT_READ_ONLY === '1';
+const PROVIDER_ID = 'clarkwei';
 
-for (const [name, value] of Object.entries({ BEEFTV_AGENT_HOST_TOKEN: HOST_TOKEN,
-  BEEFTV_AGENT_DATA_DIR: DATA_DIR })) {
+for (const [name, value] of Object.entries({ CLARKWEITV_AGENT_HOST_TOKEN: HOST_TOKEN,
+  CLARKWEITV_AGENT_DATA_DIR: DATA_DIR })) {
   if (!value) { console.error(`agent-host: 缺少 ${name}（由产品启动链注入）`); process.exit(2); }
 }
 const SESSION_ROOT = path.join(DATA_DIR, 'sessions');
@@ -179,12 +179,12 @@ function timingSafeMatch(got, expected) {
 
 function instanceOK(req) {
   if (!INSTANCE_NONCE) return true;
-  return timingSafeMatch(req.headers['x-beeftv-instance-nonce'] || '', INSTANCE_NONCE);
+  return timingSafeMatch(req.headers['x-clarkwei-instance-nonce'] || '', INSTANCE_NONCE);
 }
 
 function authorized(req) {
   if (!instanceOK(req)) return { ok: false, reason: 'instance_mismatch' };
-  if (!timingSafeMatch(req.headers['x-beeftv-agent-token'] || '', HOST_TOKEN)) return { ok: false, reason: 'unauthorized' };
+  if (!timingSafeMatch(req.headers['x-clarkwei-agent-token'] || '', HOST_TOKEN)) return { ok: false, reason: 'unauthorized' };
   const origin = String(req.headers.origin || '');
   if (ALLOWED_ORIGIN && origin && origin !== ALLOWED_ORIGIN) return { ok: false, reason: 'origin_rejected' };
   const host = String(req.headers.host || '');

@@ -48,7 +48,7 @@ export function CanvasCreateMenu({ commands, layout = "grid", title = "添加节
                     <button
                         key={command.id}
                         type="button"
-                        className="inline-flex h-6 min-w-0 items-center gap-1 rounded-[var(--dock-item-radius)] px-1.5 font-medium outline-none transition-colors hover:bg-black/5 focus-visible:ring-2 dark:hover:bg-white/8 [&_svg]:size-3"
+                        className="inline-flex h-6 min-w-0 items-center gap-1 rounded-[var(--dock-item-radius)] px-1.5 font-medium outline-none transition-colors hover:bg-black/5 focus-visible:ring-2  [&_svg]:size-3"
                         style={{ color: theme.node.muted, fontSize: "var(--fs-tiny)", "--tw-ring-color": theme.node.muted } as CSSProperties}
                         title={command.label}
                         onMouseDown={(event) => event.stopPropagation()}
@@ -150,8 +150,8 @@ function CanvasCreateCommandGrid({ commands, variant }: { commands: CanvasCreate
                     whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     transition={aceternityMotion.spring.dock}
                     className={cn(
-                        "group min-w-0 overflow-hidden border border-black/10 bg-white/70 outline-none transition-colors focus-visible:ring-2 dark:border-white/10 dark:bg-white/[.04]",
-                        command.disabledReason ? "cursor-not-allowed opacity-40 grayscale" : "hover:border-black/20 hover:bg-black/5 dark:hover:border-white/20 dark:hover:bg-white/8",
+                        "group min-w-0 overflow-hidden border border-black/10 bg-white/70 outline-none transition-colors focus-visible:ring-2  ",
+                        command.disabledReason ? "cursor-not-allowed opacity-40 grayscale" : "hover:border-black/20 hover:bg-black/5  ",
                         variant === "node"
                             ? "flex h-[var(--canvas-create-node-height)] flex-col items-start justify-between rounded-[var(--dock-item-radius)] px-2 py-2 text-left"
                             : variant === "workflow"

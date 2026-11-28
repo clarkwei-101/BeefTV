@@ -75,7 +75,7 @@ export default function DiagnosticsPanel({ taskId, projectId }: DiagnosticsPanel
                             <p className="mt-2 max-w-xl text-sm leading-6 text-foreground/55">遇到报错、任务失败或生成卡住时，导出一份给开发人员排查。</p>
                         </div>
                         <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[.06] px-3.5 py-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-500/[.12] text-emerald-600 dark:text-emerald-400">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-500/[.12] text-emerald-600 ">
                                 <ShieldCheck className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
@@ -148,7 +148,7 @@ export default function DiagnosticsPanel({ taskId, projectId }: DiagnosticsPanel
                     <p className="max-w-md text-xs leading-5 text-foreground/48">下载后请把 ZIP 文件和诊断编号一起提交。诊断包不会自动上传到服务器。</p>
                     <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
                         {bundleId ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[.06] px-2.5 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300" role="status">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[.06] px-2.5 py-2 text-xs font-medium text-emerald-700 " role="status">
                                 <CheckCircle2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
                                 诊断编号：{bundleId}
                             </span>

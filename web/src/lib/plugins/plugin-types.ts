@@ -1,7 +1,21 @@
 import type { Asset } from "@/stores/use-asset-store";
 
-export const PLUGIN_API_VERSION = "beeftv.plugin/v1" as const;
-export const PLUGIN_API_VERSION_V2 = "beeftv.plugin/v2" as const;
+// 插件清单的 API 版本。改名后新包声明 clarkwei.plugin/*，但改名前发布的包仍然
+// 声明 beeftv.plugin/*；两端必须同时接受两个命名空间，否则新包前端拒绝、
+// 旧包后端拒绝，会造成单向漂移。
+export const PLUGIN_API_VERSION = "clarkwei.plugin/v1" as const;
+export const PLUGIN_API_VERSION_V2 = "clarkwei.plugin/v2" as const;
+
+// 改名前的旧命名空间，仍然接受，保证老包继续安装。
+export const LEGACY_PLUGIN_API_VERSION = "beeftv.plugin/v1" as const;
+export const LEGACY_PLUGIN_API_VERSION_V2 = "beeftv.plugin/v2" as const;
+
+export const SUPPORTED_PLUGIN_API_VERSIONS: readonly string[] = [
+    PLUGIN_API_VERSION,
+    PLUGIN_API_VERSION_V2,
+    LEGACY_PLUGIN_API_VERSION,
+    LEGACY_PLUGIN_API_VERSION_V2,
+];
 
 export type EditorSlotKind =
     | "timeline-panel"
@@ -26,7 +40,7 @@ export type PluginContributionsV2 = PluginContributions & {
 
 // 注意：必须把 permissions 一并 Omit 掉再完全替换，否则数组交叉类型会被归约为 v1 的 PluginPermission[]，v2 权限字面量无法赋值。
 export type PluginManifestV2 = Omit<PluginManifest, "apiVersion" | "contributes" | "permissions"> & {
-    apiVersion: typeof PLUGIN_API_VERSION_V2;
+    apiVersion: typeof PLUGIN_API_VERSION_V2 | typeof LEGACY_PLUGIN_API_VERSION_V2;
     permissions: Array<PluginPermission | EditorPluginPermission>;
     contributes: PluginContributionsV2;
 };
@@ -135,7 +149,7 @@ export type PluginPermission =
     | "external.open";
 
 export type PluginManifest = {
-    apiVersion: typeof PLUGIN_API_VERSION;
+    apiVersion: typeof PLUGIN_API_VERSION | typeof LEGACY_PLUGIN_API_VERSION;
     id: string;
     name: string;
     version: string;

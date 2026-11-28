@@ -15,11 +15,11 @@ describe("canvas visual contrast", () => {
     });
 
     test("changes only the canvas substrate while retaining original surfaces", () => {
-        expect(canvasThemes.light.canvas.background).toBe("#f0f0f0");
+        expect(canvasThemes.light.canvas.background).toBe("#f8fafc");
         expect(canvasThemes.light.node.fill).toBe("#ffffff");
-        expect(canvasThemes.light.node.edge).toBe("rgba(15,23,42,.16)");
-        expect(canvasThemes.light.node.shadow).toBe("0 6px 18px rgba(15,23,42,.08)");
-        expect(canvasThemes.light.node.hoverShadow).toBe("0 10px 24px rgba(15,23,42,.12)");
+        expect(canvasThemes.light.node.edge).toBe("rgba(51,65,85,.16)");
+        expect(canvasThemes.light.node.shadow).toBe("0 6px 18px rgba(51,65,85,.08)");
+        expect(canvasThemes.light.node.hoverShadow).toBe("0 10px 24px rgba(51,65,85,.12)");
         expect(canvasThemes.light.toolbar.panel).toBe("rgba(255,255,255,.94)");
         expect(canvasThemes.light.spatial.elevated).toBe("rgba(255,255,255,.94)");
 
@@ -34,8 +34,8 @@ describe("canvas visual contrast", () => {
     });
 
     test("pins intentional grid tokens while retaining canvas grid opacity", async () => {
-        expect(canvasThemes.light.canvas.dot).toBe("rgba(0,0,0,.80)");
-        expect(canvasThemes.light.canvas.line).toBe("rgba(0,0,0,.80)");
+        expect(canvasThemes.light.canvas.dot).toBe("rgba(51,65,85,.55)");
+        expect(canvasThemes.light.canvas.line).toBe("rgba(51,65,85,.55)");
         expect(canvasThemes.dark.canvas.dot).toBe("rgba(175,175,175,.24)");
         expect(canvasThemes.dark.canvas.line).toBe("rgba(175,175,175,.24)");
 
@@ -53,6 +53,7 @@ describe("canvas visual contrast", () => {
         }));
         const shell = markup.match(/class="canvas-node-shell[^\"]*"[^>]*style="([^"]*)"/)?.[1];
         expect(shell).toContain("border:1px solid transparent");
-        expect(shell).toContain(`background:${canvasThemes.dark.node.fill}`);
+        // 工作台主题已收敛到浅色一档，节点表面取浅色 token。
+        expect(shell).toContain(`background:${canvasThemes.light.node.fill}`);
     });
 });

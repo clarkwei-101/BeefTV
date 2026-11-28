@@ -667,7 +667,21 @@ func assertNoChapterApplyReceipt(t *testing.T, db *gorm.DB, userID, taskID strin
 
 func openFileProjectService(t *testing.T, path string) (*Service, *gorm.DB) {
 	t.Helper()
-	db, err := gorm.Open(sqlite.Open(path+"?_busy_timeout=5000&_journal_mode=WAL"), &gorm.Config{})
+	// `_txlock=immediate` is required, not optional.
+	//
+	// Without it SQLite starts a DEFERRED transaction: the first read takes a
+	// SHARED lock, and the later write inside the same transaction has to
+	// UPGRADE it to RESERVED. Two concurrent transactions that both read first
+	// then try to upgrade deadlock — SQLite cannot grant the second upgrade
+	// while the first still holds its SHARED lock, and it reports the failure
+	// immediately as "database is locked" instead of waiting out busy_timeout.
+	//
+	// This is exactly the shape of the chapter-apply concurrency test: two
+	// goroutines replay the SAME opId, both read the receipt table, then both
+	// write. With BEGIN IMMEDIATE the second transaction takes the write lock
+	// at BEGIN, so the first one completes and commits before the second
+	// starts — no upgrade, no deadlock.
+	db, err := gorm.Open(sqlite.Open(path+"?_busy_timeout=5000&_journal_mode=WAL&_txlock=immediate"), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}

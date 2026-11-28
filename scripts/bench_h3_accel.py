@@ -14,9 +14,9 @@ actually comparable rather than silently different lengths.
 """
 import argparse, json, os, pathlib, shutil, subprocess, sys, time, urllib.error, urllib.request
 
-TOKEN = os.environ.get("BEEFTV_PROXY_TOKEN", "")
+TOKEN = os.environ.get("CLARKWEITV_PROXY_TOKEN", "")
 OUT = pathlib.Path(__file__).resolve().parent.parent / ".local" / "accel-bench"
-PROXY_PY = pathlib.Path(__file__).resolve().parent.parent / "beeftv_proxy.py"
+PROXY_PY = pathlib.Path(__file__).resolve().parent.parent / "clarkwei_proxy.py"
 COMFY = os.environ.get("COMFY", "http://192.168.1.193:8188")
 
 
@@ -27,13 +27,13 @@ def shutil_copy(src, dst, cap=1 << 20):
 # (label, extra env). "baseline" must stay the known-good int8 default.
 VARIANTS = {
     "baseline-int8":     {},
-    "fp8-unet":          {"BEEFTV_H3_UNET": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"},
-    "easycache-0.2":     {"BEEFTV_H3_EASYCACHE_THRESHOLD": "0.2",
-                          "BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS": "1"},
-    "torch-compile":     {"BEEFTV_H3_TORCH_COMPILE": "1"},
-    "easycache+compile": {"BEEFTV_H3_EASYCACHE_THRESHOLD": "0.2",
-                          "BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS": "1",
-                          "BEEFTV_H3_TORCH_COMPILE": "1"},
+    "fp8-unet":          {"CLARKWEITV_H3_UNET": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"},
+    "easycache-0.2":     {"CLARKWEITV_H3_EASYCACHE_THRESHOLD": "0.2",
+                          "CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS": "1"},
+    "torch-compile":     {"CLARKWEITV_H3_TORCH_COMPILE": "1"},
+    "easycache+compile": {"CLARKWEITV_H3_EASYCACHE_THRESHOLD": "0.2",
+                          "CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS": "1",
+                          "CLARKWEITV_H3_TORCH_COMPILE": "1"},
 }
 VARIANTS_ORDER = list(VARIANTS)
 
@@ -88,8 +88,8 @@ def run_variant(label, env_extra, args):
     # id it has no memory of, which hangs until the timeout instead of failing.
     port = args.port + VARIANTS_ORDER.index(label)
     proxy = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "BEEFTV_PROXY_LISTEN": "0.0.0.0",
-           "BEEFTV_PROXY_PORT": str(port), **env_extra}
+    env = {**os.environ, "CLARKWEITV_PROXY_LISTEN": "0.0.0.0",
+           "CLARKWEITV_PROXY_PORT": str(port), **env_extra}
     log = open(OUT / f"bench_{label}.log", "wb")
     proc = subprocess.Popen([sys.executable, str(PROXY_PY)], env=env,
                             stdout=log, stderr=subprocess.STDOUT)
@@ -118,7 +118,7 @@ def run_variant(label, env_extra, args):
             "model": args.model, "prompt": args.prompt,
             "size": args.size, "n": 1, "response_format": "url",
         }
-        headers = {"X-Beeftv-Token": TOKEN} if TOKEN else {}
+        headers = {"X-Clarkwei-Token": TOKEN} if TOKEN else {}
         t0 = time.time()
         status, resp = http_json(f"{proxy}/v1/video/generations", body,
                                  {**headers, "Content-Type": "application/json"},

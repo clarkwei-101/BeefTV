@@ -15,7 +15,7 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 		t.Skip("macOS packaging requires a filesystem that preserves Unix executable modes")
 	}
 	root := t.TempDir()
-	app := writeFakeDarwinApp(t, filepath.Join(root, "BeefTV.app"))
+	app := writeFakeDarwinApp(t, filepath.Join(root, "clarkweiTV.app"))
 	outside := filepath.Join(root, "outside.txt")
 	if err := os.WriteFile(outside, []byte("nope"), 0o644); err != nil {
 		t.Fatal(err)
@@ -27,11 +27,11 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 		t.Fatal(err)
 	}
 	pluginDir := filepath.Join(app, "Contents", "Resources", "plugin-packages")
-	if err := os.WriteFile(filepath.Join(pluginDir, "real.beeftv-plugin"), []byte("plugin-bytes"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(pluginDir, "real.clarkwei-plugin"), []byte("plugin-bytes"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS != "windows" {
-		if err := os.Symlink("real.beeftv-plugin", filepath.Join(pluginDir, "alias.beeftv-plugin")); err != nil {
+		if err := os.Symlink("real.clarkwei-plugin", filepath.Join(pluginDir, "alias.clarkwei-plugin")); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.Symlink(outside, filepath.Join(app, "Contents", "MacOS", "escaped")); err != nil {
@@ -39,7 +39,7 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 		}
 	}
 
-	out := filepath.Join(t.TempDir(), "BeefTV-v1.6.0-darwin-arm64.zip")
+	out := filepath.Join(t.TempDir(), "clarkweiTV-v1.6.0-darwin-arm64.zip")
 	var stdout bytes.Buffer
 	err := run([]string{"package", "--platform", "darwin-arm64", "--input", app, "--output", out}, &stdout, ioDiscard{})
 	if runtime.GOOS != "windows" {
@@ -58,17 +58,17 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 	}
 
 	names := zipNames(t, out)
-	if !names["BeefTV.app/Contents/MacOS/BeefTV"] {
+	if !names["clarkweiTV.app/Contents/MacOS/clarkweiTV"] {
 		t.Fatalf("missing executable: %v", names)
 	}
-	if !names["BeefTV.app/Contents/Resources/agent-host/runtime/bin/node"] || !names["BeefTV.app/Contents/Resources/agent-host/server.mjs"] {
+	if !names["clarkweiTV.app/Contents/Resources/agent-host/runtime/bin/node"] || !names["clarkweiTV.app/Contents/Resources/agent-host/server.mjs"] {
 		t.Fatalf("missing agent host: %v", names)
 	}
-	if names["BeefTV.app/.env"] || names["BeefTV.app/Contents/Resources/user.db"] {
+	if names["clarkweiTV.app/.env"] || names["clarkweiTV.app/Contents/Resources/user.db"] {
 		t.Fatalf("secret or db leaked into zip: %v", names)
 	}
 	if runtime.GOOS != "windows" {
-		if !names["BeefTV.app/Contents/Resources/plugin-packages/alias.beeftv-plugin"] {
+		if !names["clarkweiTV.app/Contents/Resources/plugin-packages/alias.clarkwei-plugin"] {
 			t.Fatalf("dereferenced plugin alias missing: %v", names)
 		}
 	}
@@ -79,13 +79,13 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 	defer reader.Close()
 	var sawExec, sawSymlink bool
 	for _, file := range reader.File {
-		if file.Name == "BeefTV.app/Contents/Resources/agent-host/runtime/bin/node" && file.Mode()&0o111 == 0 {
+		if file.Name == "clarkweiTV.app/Contents/Resources/agent-host/runtime/bin/node" && file.Mode()&0o111 == 0 {
 			t.Fatal("bundled Node executable mode not preserved")
 		}
 		if file.Mode()&os.ModeSymlink != 0 {
 			sawSymlink = true
 		}
-		if file.Name == "BeefTV.app/Contents/MacOS/BeefTV" {
+		if file.Name == "clarkweiTV.app/Contents/MacOS/clarkweiTV" {
 			sawExec = true
 			if file.Mode()&0o111 == 0 {
 				t.Fatalf("executable mode not preserved: %s", file.Mode())
@@ -104,7 +104,7 @@ func TestPackageDarwinLayoutAndModes(t *testing.T) {
 				}
 			}
 		}
-		if file.Name == "BeefTV.app/Contents/Resources/plugin-packages/alias.beeftv-plugin" {
+		if file.Name == "clarkweiTV.app/Contents/Resources/plugin-packages/alias.clarkwei-plugin" {
 			if got := string(readZipFile(t, file)); got != "plugin-bytes" {
 				t.Fatalf("alias content %q", got)
 			}
@@ -129,12 +129,12 @@ func TestPackageWindowsLayout(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bin, "extra.dll"), []byte("ignore"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	out := filepath.Join(t.TempDir(), "BeefTV-v1.6.0-windows-amd64.zip")
+	out := filepath.Join(t.TempDir(), "clarkweiTV-v1.6.0-windows-amd64.zip")
 	if err := run([]string{"package", "--platform", "windows-amd64", "--input", bin, "--output", out}, ioDiscard{}, ioDiscard{}); err != nil {
 		t.Fatal(err)
 	}
 	names := zipNames(t, out)
-	if !names["BeefTV.exe"] || !names["plugin-packages/core.beeftv-plugin"] || !names["agent-host/runtime/node.exe"] || !names["agent-host/node_modules/@earendil-works/pi-coding-agent/package.json"] {
+	if !names["clarkweiTV.exe"] || !names["plugin-packages/core.clarkwei-plugin"] || !names["agent-host/runtime/node.exe"] || !names["agent-host/node_modules/@earendil-works/pi-coding-agent/package.json"] {
 		t.Fatalf("windows zip layout %v", names)
 	}
 	if names[".env.local"] || names["extra.dll"] {
@@ -158,13 +158,13 @@ func TestPackageRejectsInvalidInputs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dataDir, "open_ai_canvas.db"), []byte("db"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dataDir, "BeefTV.exe"), []byte("exe"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dataDir, "clarkweiTV.exe"), []byte("exe"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(dataDir, "plugin-packages"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dataDir, "plugin-packages", "core.beeftv-plugin"), []byte("p"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dataDir, "plugin-packages", "core.clarkwei-plugin"), []byte("p"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := run([]string{"package", "--platform", "windows-amd64", "--input", dataDir, "--output", out}, ioDiscard{}, ioDiscard{}); err == nil {
@@ -182,7 +182,7 @@ func writeFakeDarwinApp(t *testing.T, app string) string {
 	if err := os.MkdirAll(plugins, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	execPath := filepath.Join(macOS, "BeefTV")
+	execPath := filepath.Join(macOS, "clarkweiTV")
 	if err := os.WriteFile(execPath, []byte("binary"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func writeFakeDarwinApp(t *testing.T, app string) string {
 	if err := os.WriteFile(filepath.Join(app, "Contents", "Info.plist"), []byte("<plist></plist>"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(plugins, "core.beeftv-plugin"), []byte("plugin"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(plugins, "core.clarkwei-plugin"), []byte("plugin"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	writeFakeAgentHost(t, filepath.Join(app, "Contents", "Resources", "agent-host"), "runtime/bin/node")
@@ -204,10 +204,10 @@ func writeFakeWindowsBin(t *testing.T, dir string) string {
 	if err := os.MkdirAll(filepath.Join(dir, "plugin-packages"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "BeefTV.exe"), []byte("exe"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "clarkweiTV.exe"), []byte("exe"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "plugin-packages", "core.beeftv-plugin"), []byte("plugin"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "plugin-packages", "core.clarkwei-plugin"), []byte("plugin"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	writeFakeAgentHost(t, filepath.Join(dir, "agent-host"), "runtime/node.exe")

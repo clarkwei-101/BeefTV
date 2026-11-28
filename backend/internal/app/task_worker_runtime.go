@@ -76,7 +76,10 @@ func (p appTaskPolicy) WorkerConcurrency(ctx context.Context) (int, error) {
 func (p appTaskPolicy) ExecutionTimeout(_ context.Context, taskType string) (time.Duration, error) {
 	policyCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	reader := &Service{repo: p.service.repo.WithContext(policyCtx)}
+	// The reader must keep the runtime profile: a literal that dropped `mode`
+	// made a local instance read the hosted policy, so its image tasks died at
+	// the hosted 8-minute default instead of the local self-use budget.
+	reader := &Service{repo: p.service.repo.WithContext(policyCtx), mode: p.service.mode}
 	policy, err := reader.RuntimePolicy()
 	if err != nil {
 		return 0, err

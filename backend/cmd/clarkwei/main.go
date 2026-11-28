@@ -1,4 +1,4 @@
-// beeftv 是 BeefTV 的常规命令行入口：与内置 pi、MCP 共用同一套业务操作层，
+// clarkwei 是 clarkweiTV 的常规命令行入口：与内置 pi、MCP 共用同一套业务操作层，
 // 连接同一个正在运行的本地工作区，不各自打开数据库或另起 worker。
 package main
 
@@ -27,12 +27,12 @@ const defaultBaseURL = "http://127.0.0.1:8080/api"
 
 // resolveBaseURL 决定连哪个工作区，并说明来源（诊断输出用，不含任何凭据）。
 //
-// 桌面应用监听的是动态端口，所以没有显式 BEEFTV_BASE_URL 时不去猜端口，而是读数据
+// 桌面应用监听的是动态端口，所以没有显式 CLARKWEITV_BASE_URL 时不去猜端口，而是读数据
 // 目录里的 runtime.json：那是正在运行的桌面后端自己写下的地址。文件里的进程已经退出
 // 就当它不存在，绝不拿一个过期端口去连别的进程。
 func resolveBaseURL() (string, string) {
-	if base := strings.TrimSpace(os.Getenv("BEEFTV_BASE_URL")); base != "" {
-		return base, "BEEFTV_BASE_URL"
+	if base := strings.TrimSpace(os.Getenv("CLARKWEITV_BASE_URL")); base != "" {
+		return base, "CLARKWEITV_BASE_URL"
 	}
 	if info, found := runtimeinfo.Discover(""); found {
 		return info.BaseURL, "运行中的桌面工作区"
@@ -93,7 +93,7 @@ func newClient() (*client, error) {
 	base, _ := resolveBaseURL()
 	parsedBase, parseErr := url.Parse(base)
 	if parseErr != nil || (parsedBase.Scheme != "http" && parsedBase.Scheme != "https") {
-		return nil, &cliError{code: exitUsage, reason: "invalid_base_url", msg: "BEEFTV_BASE_URL 不是合法 URL"}
+		return nil, &cliError{code: exitUsage, reason: "invalid_base_url", msg: "CLARKWEITV_BASE_URL 不是合法 URL"}
 	}
 	if parsedBase.User != nil {
 		return nil, &cliError{code: exitUsage, reason: "credentials_in_url", msg: "拒绝对带凭据的 URL 发请求"}
@@ -104,12 +104,12 @@ func newClient() (*client, error) {
 	}
 	return &client{
 		baseURL:    strings.TrimRight(base, "/"),
-		clientID:   strings.TrimSpace(os.Getenv("BEEFTV_CLIENT_ID")),
-		token:      strings.TrimSpace(os.Getenv("BEEFTV_CLIENT_TOKEN")),
-		ownerToken: strings.TrimSpace(os.Getenv("BEEFTV_OWNER_TOKEN")),
+		clientID:   strings.TrimSpace(os.Getenv("CLARKWEITV_CLIENT_ID")),
+		token:      strings.TrimSpace(os.Getenv("CLARKWEITV_CLIENT_TOKEN")),
+		ownerToken: strings.TrimSpace(os.Getenv("CLARKWEITV_OWNER_TOKEN")),
 		// 桌面形态整个 API 由桌面启动令牌把关：CLI/MCP 要接同一个桌面工作区就必须出示它。
 		// 它只是通过守卫，不改变能力模式——能力仍由 owner/已登记客户端凭据决定。
-		desktopToken: strings.TrimSpace(os.Getenv("BEEFTV_DESKTOP_TOKEN")),
+		desktopToken: strings.TrimSpace(os.Getenv("CLARKWEITV_DESKTOP_TOKEN")),
 		// 凭据头是自定义敏感头，不能依赖标准库只保护 Authorization 的行为：一律不跟随重定向。
 		http: &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -132,11 +132,11 @@ func (c *client) do(ctx context.Context, method, path string, body any) (json.Ra
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if c.clientID != "" {
-		req.Header.Set("X-Beeftv-Client", c.clientID)
+		req.Header.Set("X-Clarkwei-Client", c.clientID)
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 	if c.ownerToken != "" {
-		req.Header.Set("X-Beeftv-Owner", c.ownerToken)
+		req.Header.Set("X-Clarkwei-Owner", c.ownerToken)
 	}
 	if c.desktopToken != "" {
 		req.Header.Set("X-Desktop-Token", c.desktopToken)
@@ -258,7 +258,7 @@ func main() {
 				fmt.Println(string(encoded))
 			}
 		}
-		fmt.Fprintf(os.Stderr, "beeftv: %v\n", err)
+		fmt.Fprintf(os.Stderr, "clarkwei: %v\n", err)
 		os.Exit(code)
 	}
 	os.Exit(exitOK)
@@ -336,30 +336,30 @@ func run(args []string) error {
 }
 
 func usage() {
-	fmt.Fprint(os.Stderr, `beeftv — BeefTV 业务操作命令行（连接正在运行的本地工作区）
+	fmt.Fprint(os.Stderr, `clarkwei — clarkweiTV 业务操作命令行（连接正在运行的本地工作区）
 
-  beeftv ops [--read-only] [--json]
-  beeftv canvas get --canvas <id> [--json]
-  beeftv canvas search [--query <q>] [--page N] [--page-size N] [--json]
-  beeftv canvas node update --canvas <id> --node <id> --expected-revision N [--title T] [--prompt P] [--content C] --op-id <id>
-  beeftv canvas nodes create --canvas <id> --expected-revision N --node <title:type[:prompt]>... --op-id <id>
-  beeftv canvas edge create --canvas <id> --from <nodeId> --to <nodeId> --expected-revision N --op-id <id>
-  beeftv asset list [--query <q>] [--kind <kind>] [--favorite] [--recent] [--project <name>] [--generated] [--json]
-  beeftv asset get --asset <id> [--json]
-  beeftv task get --task <id> [--json]
-  beeftv client register --label <label> --mode read-only|read-write [--kind codex|claude|cursor|other]
-  beeftv mcp serve [--read-only]
+  clarkwei ops [--read-only] [--json]
+  clarkwei canvas get --canvas <id> [--json]
+  clarkwei canvas search [--query <q>] [--page N] [--page-size N] [--json]
+  clarkwei canvas node update --canvas <id> --node <id> --expected-revision N [--title T] [--prompt P] [--content C] --op-id <id>
+  clarkwei canvas nodes create --canvas <id> --expected-revision N --node <title:type[:prompt]>... --op-id <id>
+  clarkwei canvas edge create --canvas <id> --from <nodeId> --to <nodeId> --expected-revision N --op-id <id>
+  clarkwei asset list [--query <q>] [--kind <kind>] [--favorite] [--recent] [--project <name>] [--generated] [--json]
+  clarkwei asset get --asset <id> [--json]
+  clarkwei task get --task <id> [--json]
+  clarkwei client register --label <label> --mode read-only|read-write [--kind codex|claude|cursor|other]
+  clarkwei mcp serve [--read-only]
 
-连接哪个工作区：不设 BEEFTV_BASE_URL 时自动连正在运行的 BeefTV 桌面应用（读数据目录里的
-runtime.json，端口是动态的）。BEEFTV_DATA_DIR 可以指向非默认数据目录。
+连接哪个工作区：不设 CLARKWEITV_BASE_URL 时自动连正在运行的 clarkweiTV 桌面应用（读数据目录里的
+runtime.json，端口是动态的）。CLARKWEITV_DATA_DIR 可以指向非默认数据目录。
 
-凭据：在 BeefTV 的设置里新建一个客户端，把它给出的 BEEFTV_CLIENT_ID 与 BEEFTV_CLIENT_TOKEN
+凭据：在 clarkweiTV 的设置里新建一个客户端，把它给出的 CLARKWEITV_CLIENT_ID 与 CLARKWEITV_CLIENT_TOKEN
 填进环境变量即可，不需要桌面令牌。读写权限在新建时就定下来，客户端自己改不了。
 
 写操作必须带幂等键（CLI 的 --op-id，MCP 工具参数里的 operationId）：重试同一操作要复用同一个值。
 
-环境变量：BEEFTV_BASE_URL、BEEFTV_DATA_DIR、BEEFTV_CLIENT_ID、BEEFTV_CLIENT_TOKEN、
-BEEFTV_OWNER_TOKEN（owner 可信通道）、BEEFTV_DESKTOP_TOKEN（桌面自身调用）
+环境变量：CLARKWEITV_BASE_URL、CLARKWEITV_DATA_DIR、CLARKWEITV_CLIENT_ID、CLARKWEITV_CLIENT_TOKEN、
+CLARKWEITV_OWNER_TOKEN（owner 可信通道）、CLARKWEITV_DESKTOP_TOKEN（桌面自身调用）
 退出码：0 成功；2 用法；3 未找到；4 冲突；5 前置条件；6 只读/未授权；7 不支持；8 参数；9 连接失败；1 内部
 `)
 }
@@ -643,7 +643,7 @@ func runMCP(c *client, args []string) error {
 	if err != nil {
 		return err
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "beeftv", Version: "1.0.0"}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "clarkwei", Version: "1.0.0"}, nil)
 	for _, op := range ops {
 		descriptor := op
 		server.AddTool(&mcp.Tool{Name: descriptor.ID, Description: descriptor.Summary, InputSchema: descriptor.Params,
@@ -683,7 +683,7 @@ func runMCP(c *client, args []string) error {
 			})
 	}
 	_, baseSource := resolveBaseURL()
-	fmt.Fprintf(os.Stderr, "beeftv mcp serve: %d 个工具，base=%s（%s），client=%s\n", len(ops), c.baseURL, baseSource, orNone(c.clientID))
+	fmt.Fprintf(os.Stderr, "clarkwei mcp serve: %d 个工具，base=%s（%s），client=%s\n", len(ops), c.baseURL, baseSource, orNone(c.clientID))
 	return server.Run(context.Background(), &mcp.StdioTransport{})
 }
 

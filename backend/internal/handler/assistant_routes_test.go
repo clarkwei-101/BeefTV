@@ -80,8 +80,8 @@ func newAssistantTestEnv(t *testing.T, host func(env *assistantTestEnv) http.Han
 		t.Fatal(err)
 	}
 	env := &assistantTestEnv{service: service, canvasID: canvasID, hostHits: map[string]int{}}
-	t.Setenv("BEEFTV_AGENT_HOST_TOKEN", assistantTestHostToken)
-	t.Setenv("BEEFTV_AGENT_HOST_URL", "http://127.0.0.1:18500")
+	t.Setenv("CLARKWEITV_AGENT_HOST_TOKEN", assistantTestHostToken)
+	t.Setenv("CLARKWEITV_AGENT_HOST_URL", "http://127.0.0.1:18500")
 
 	ui := newUISessionStore()
 	env.uiToken = ui.issue(owner.ID).Token
@@ -121,9 +121,9 @@ func (e *assistantTestEnv) opsRaw(op, opID, turnID, params string) (int, string)
 	request.Host = "127.0.0.1:18090"
 	request.RemoteAddr = "127.0.0.1:12345"
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("X-Beeftv-Agent-Token", assistantTestHostToken)
+	request.Header.Set("X-Clarkwei-Agent-Token", assistantTestHostToken)
 	if turnID != "" {
-		request.Header.Set("X-Beeftv-Agent-Turn", turnID)
+		request.Header.Set("X-Clarkwei-Agent-Turn", turnID)
 	}
 	recorder := httptest.NewRecorder()
 	e.router.ServeHTTP(recorder, request)
@@ -133,20 +133,20 @@ func (e *assistantTestEnv) opsRaw(op, opID, turnID, params string) (int, string)
 // 显式注入的供应商：让状态解析不依赖真实渠道配置，测试只验证路由与契约。
 func useEnvProvider(t *testing.T, protocol string) {
 	t.Helper()
-	t.Setenv("BEEFTV_AGENT_API_KEY", "test-key")
-	t.Setenv("BEEFTV_AGENT_BASE_URL", "https://relay.example.com/v1")
-	t.Setenv("BEEFTV_AGENT_MODEL", "MiniMax-M3")
-	t.Setenv("BEEFTV_AGENT_PROTOCOL", protocol)
+	t.Setenv("CLARKWEITV_AGENT_API_KEY", "test-key")
+	t.Setenv("CLARKWEITV_AGENT_BASE_URL", "https://relay.example.com/v1")
+	t.Setenv("CLARKWEITV_AGENT_MODEL", "MiniMax-M3")
+	t.Setenv("CLARKWEITV_AGENT_PROTOCOL", protocol)
 }
 
 func (e *assistantTestEnv) call(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	return e.callWithHeaders(t, method, path, body, map[string]string{"X-Beeftv-Ui-Session": e.uiToken})
+	return e.callWithHeaders(t, method, path, body, map[string]string{"X-Clarkwei-Ui-Session": e.uiToken})
 }
 
 func (e *assistantTestEnv) callWithTimeout(t *testing.T, timeout time.Duration, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	return e.callWithHeadersTimeout(t, timeout, method, path, body, map[string]string{"X-Beeftv-Ui-Session": e.uiToken})
+	return e.callWithHeadersTimeout(t, timeout, method, path, body, map[string]string{"X-Clarkwei-Ui-Session": e.uiToken})
 }
 
 func (e *assistantTestEnv) callWithHeaders(t *testing.T, method, path, body string, headers map[string]string) *httptest.ResponseRecorder {
@@ -222,7 +222,7 @@ func TestAssistantStatusReportsResolvedModelAndReasons(t *testing.T) {
 	}
 
 	// 模型/凭据没解析出来时，宿主是否健康都不影响结论。
-	for _, key := range []string{"BEEFTV_AGENT_API_KEY", "BEEFTV_AGENT_BASE_URL", "BEEFTV_AGENT_MODEL", "BEEFTV_AGENT_PROTOCOL"} {
+	for _, key := range []string{"CLARKWEITV_AGENT_API_KEY", "CLARKWEITV_AGENT_BASE_URL", "CLARKWEITV_AGENT_MODEL", "CLARKWEITV_AGENT_PROTOCOL"} {
 		t.Setenv(key, "")
 	}
 	data = decodeEnvelope(t, env.call(t, http.MethodGet, "/assistant/status", ""))
@@ -449,7 +449,7 @@ func TestAssistantStatusBusyOldModelAfterProviderChange(t *testing.T) {
 	})
 	env.assistantHost.TestingUseOwnedEndpoint(env.assistantHost.Endpoint(), assistantTestNonce, running.Fingerprint())
 	useEnvProvider(t, "chat-completion")
-	t.Setenv("BEEFTV_AGENT_MODEL", "MiniMax-M3")
+	t.Setenv("CLARKWEITV_AGENT_MODEL", "MiniMax-M3")
 
 	data := decodeEnvelope(t, env.call(t, http.MethodGet, "/assistant/status", ""))
 	if available, _ := data["available"].(bool); available {
@@ -482,7 +482,7 @@ func TestAssistantStatusUncertainHealthDoesNotRelaunchOnFingerprintChange(t *tes
 	owned := env.assistantHost.Endpoint()
 	env.assistantHost.TestingUseOwnedEndpoint(owned, assistantTestNonce, running.Fingerprint())
 	useEnvProvider(t, "chat-completion")
-	t.Setenv("BEEFTV_AGENT_MODEL", "MiniMax-M3")
+	t.Setenv("CLARKWEITV_AGENT_MODEL", "MiniMax-M3")
 
 	data := decodeEnvelope(t, env.callWithTimeout(t, 300*time.Millisecond, http.MethodGet, "/assistant/status", ""))
 	if env.assistantHost.Endpoint() != owned || !env.assistantHost.Running() {
@@ -534,7 +534,7 @@ func TestAssistantCancelRequiresWriteAndOwnedCanvas(t *testing.T) {
 		t.Fatal(err)
 	}
 	readOnly := env.callWithHeaders(t, http.MethodPost, "/assistant/cancel", `{"canvasId":"`+env.canvasID+`"}`, map[string]string{
-		"X-Beeftv-Client": reg.ID, "Authorization": "Bearer " + token,
+		"X-Clarkwei-Client": reg.ID, "Authorization": "Bearer " + token,
 	})
 	if readOnly.Code != http.StatusForbidden {
 		t.Fatalf("只读客户端应是 403，得到 %d %s", readOnly.Code, readOnly.Body.String())
@@ -557,7 +557,7 @@ func TestAssistantStatusAndProxyIgnoreForeignHostURL(t *testing.T) {
 	t.Cleanup(foreign.Close)
 
 	env := newAssistantTestEnv(t, nil)
-	t.Setenv("BEEFTV_AGENT_HOST_URL", foreign.URL)
+	t.Setenv("CLARKWEITV_AGENT_HOST_URL", foreign.URL)
 	useEnvProvider(t, "chat-completion")
 
 	status := decodeEnvelope(t, env.call(t, http.MethodGet, "/assistant/status", ""))

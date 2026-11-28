@@ -58,12 +58,12 @@ export default function AuthPage() {
                 alignItems: "center",
                 justifyContent: "center",
                 padding: 24,
-                background: "var(--app-workspace-bg, #0f0f14)",
+                background: "var(--workspace-page, #f8fafc)",
             }}
         >
             <Card style={{ width: 400, maxWidth: "100%" }} bordered={false}>
                 <Title level={3} style={{ marginBottom: 4 }}>
-                    {mode === "login" ? "Sign in to BeefTV" : needsSetup ? "Create admin account" : "Create BeefTV account"}
+                    {mode === "login" ? "Sign in to clarkweiTV" : needsSetup ? "Create admin account" : "Create clarkweiTV account"}
                 </Title>
                 <Paragraph type="secondary" style={{ marginBottom: 24 }}>
                     {mode === "login"

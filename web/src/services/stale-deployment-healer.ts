@@ -12,7 +12,7 @@
  */
 
 const STAMP_URL = "/build-stamp.json";
-const RELOAD_FLAG = "beeftv:stale-reload";
+const RELOAD_FLAG = "clarkweitv:stale-reload";
 const MAX_RELOADS = 1;
 
 /** 本次打包生成的标记，由 vite define 注入。 */
@@ -82,7 +82,7 @@ export async function healStaleDeployment(): Promise<boolean> {
  * 这里统一兜底：识别到 chunk 加载失败就整页重载一次，拿到新部署的
  * index.html 和 chunk 映射，页面自动恢复。用 sessionStorage 计数防止死循环。
  */
-const CHUNK_RELOAD_FLAG = "beeftv:chunk-reload";
+const CHUNK_RELOAD_FLAG = "clarkweitv:chunk-reload";
 const MAX_CHUNK_RELOADS = 2;
 
 function isChunkLoadFailure(message: string): boolean {

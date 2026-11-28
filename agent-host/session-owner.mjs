@@ -12,7 +12,11 @@ import { createFullControlLoader } from './full-control-loader.mjs';
 import { createHostSettingsManager } from './session-settings.mjs';
 import { createTurnObserver } from './lifecycle-events.mjs';
 
-export const TURN_ENTRY_TYPE = 'beeftv.canvas.turn';
+export const TURN_ENTRY_TYPE = 'clarkwei.canvas.turn';
+
+// 改名前写进磁盘的 transcript 用的旧类型。projectTurnHistory 仍然读它，
+// 保证历史会话不会因为改名而变成"从未执行"。
+export const LEGACY_TURN_ENTRY_TYPE = 'beeftv.canvas.turn';
 
 export function canvasKey(canvasId) {
   return crypto.createHash('sha256').update(canvasId).digest('hex').slice(0, 24);

@@ -45,12 +45,12 @@ func TestAssistantAdmissionRejectionAndHostFailure(t *testing.T) {
 		})
 	})
 	body := `{"canvasId":"` + env.canvasID + `","message":"hello"}`
-	rejected := env.callWithHeaders(t, http.MethodPost, "/assistant/chat", body, map[string]string{"X-Beeftv-Ui-Session": "expired"})
-	if rejected.Code != http.StatusForbidden || rejected.Header().Get("X-Beeftv-Turn-Admission") != "rejected" || chatHits != 0 {
+	rejected := env.callWithHeaders(t, http.MethodPost, "/assistant/chat", body, map[string]string{"X-Clarkwei-Ui-Session": "expired"})
+	if rejected.Code != http.StatusForbidden || rejected.Header().Get("X-Clarkwei-Turn-Admission") != "rejected" || chatHits != 0 {
 		t.Fatalf("authentication rejection incorrectly admitted: %d %v hits=%d", rejected.Code, rejected.Header(), chatHits)
 	}
 	forwarded := env.call(t, http.MethodPost, "/assistant/chat", body)
-	if forwarded.Code != http.StatusForbidden || forwarded.Header().Get("X-Beeftv-Turn-Admission") != "admitted" || chatHits != 1 {
+	if forwarded.Code != http.StatusForbidden || forwarded.Header().Get("X-Clarkwei-Turn-Admission") != "admitted" || chatHits != 1 {
 		t.Fatalf("post-admission host failure lost uncertainty: %d %v hits=%d", forwarded.Code, forwarded.Header(), chatHits)
 	}
 }

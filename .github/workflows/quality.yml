@@ -118,7 +118,7 @@ jobs:
               for name in ['manifest.json', 'README.md', 'docs', 'assets', 'web', 'backend', 'LICENSE']:
                   source = package / name
                   files.extend([source] if source.is_file() else [item for item in source.rglob('*') if item.is_file()])
-              with ZipFile(root / (package.name + '.beeftv-plugin'), 'w', ZIP_DEFLATED) as archive:
+              with ZipFile(root / (package.name + '.clarkwei-plugin'), 'w', ZIP_DEFLATED) as archive:
                   for source in sorted(files):
                       archive.write(source, source.relative_to(package).as_posix())
           PY
@@ -127,7 +127,7 @@ jobs:
       - name: Local provider task persistence and restart matrix
         run: go test ./internal/app -run '^TestDBRuntime' -count=1 -json | tee matrix-evidence/runtime.jsonl
       - name: Actual CLI and MCP against isolated HTTP runtime
-        run: go test ./cmd/beeftv -run '^TestCLIAndMCPAgainstIsolatedIntegratedRuntime$' -count=1 -json | tee matrix-evidence/cli-mcp.jsonl
+        run: go test ./cmd/clarkwei -run '^TestCLIAndMCPAgainstIsolatedIntegratedRuntime$' -count=1 -json | tee matrix-evidence/cli-mcp.jsonl
       - name: Preserve per-test results and platform evidence
         if: always()
         uses: actions/upload-artifact@v4

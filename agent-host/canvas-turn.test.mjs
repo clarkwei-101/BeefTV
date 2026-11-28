@@ -138,7 +138,7 @@ describe("供应商定义", () => {
         const registration = providerRegistration({ api: "anthropic-messages", baseUrl: "https://enterprise.example.com",
             modelId: "claude-fable-5", maxTokens: 4096, contextWindow: 200000 });
 
-        expect(registration.apiKey).toBe("$BEEFTV_AGENT_API_KEY");
+        expect(registration.apiKey).toBe("$CLARKWEITV_AGENT_API_KEY");
         expect(registration.api).toBe("anthropic-messages");
         expect(registration.baseUrl).toBe("https://enterprise.example.com");
         expect(registration.models).toEqual([{ id: "claude-fable-5", name: "claude-fable-5", reasoning: false,
@@ -149,13 +149,13 @@ describe("供应商定义", () => {
     test("宿主不再硬编码 OpenAI 目录，模型与协议只来自后端下发的环境变量", () => {
         expect(serverSource).not.toContain("openaiProvider");
         expect(serverSource).not.toContain("createModels");
-        expect(serverSource).toContain("BEEFTV_AGENT_API");
+        expect(serverSource).toContain("CLARKWEITV_AGENT_API");
     });
 
     test("缺少模型或密钥时宿主仍然监听，只在 /health 里说明原因", () => {
         // 以前这里是 process.exit(2)：宿主静默退出，界面只会看到「助手不可用」。
-        expect(serverSource).toContain("BEEFTV_AGENT_HOST_TOKEN: HOST_TOKEN");
-        expect(serverSource).not.toContain("BEEFTV_AGENT_API_KEY: API_KEY");
+        expect(serverSource).toContain("CLARKWEITV_AGENT_HOST_TOKEN: HOST_TOKEN");
+        expect(serverSource).not.toContain("CLARKWEITV_AGENT_API_KEY: API_KEY");
         expect(serverSource).toContain("ok: !providerReason");
     });
 });

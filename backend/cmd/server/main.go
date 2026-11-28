@@ -42,15 +42,14 @@ func run(ctx context.Context) error {
 		return err
 	}
 	runtime, err := bootstrap.Open(ctx, bootstrap.Config{
-		Profile:           bootstrap.ProfileServer,
-		DataDir:           dataDir,
-		DatabaseDriver:    env("CANVAS_DATABASE_DRIVER", "sqlite"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		ListenAddr:        env("CANVAS_BACKEND_ADDR", ":8080"),
-		AllowRegistration: bootstrap.RegistrationEnabled(),
-		AutoMigrate:       autoMigrate,
-		ShutdownTimeout:   workerTimeout,
-		RouterMiddleware:  []gin.HandlerFunc{corsMiddleware},
+		Profile:          bootstrap.ProfileServer,
+		DataDir:          dataDir,
+		DatabaseDriver:   env("CANVAS_DATABASE_DRIVER", "sqlite"),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		ListenAddr:       env("CANVAS_BACKEND_ADDR", ":8080"),
+		AutoMigrate:      autoMigrate,
+		ShutdownTimeout:  workerTimeout,
+		RouterMiddleware: []gin.HandlerFunc{corsMiddleware},
 	})
 	if err != nil {
 		return err
@@ -111,7 +110,13 @@ func envDuration(key string, fallback time.Duration) (time.Duration, error) {
 	return parsed, nil
 }
 
-const corsAllowedHeaders = "Accept, Content-Type, Authorization, X-Requested-With, X-Canvas-Scene, X-Idempotency-Key, X-Canvas-Trace-ID, X-Canvas-Upstream-URL, X-Canvas-Upstream-Format, X-Canvas-Upstream-Base-URL"
+// corsAllowedHeaders 必须覆盖前端实际会带的自定义头，否则跨源预检会失败：
+//   - X-Clarkwei-Access-Token  部署级访问令牌（公网形态的入口凭据）
+//   - X-Clarkwei-Access-Token 同一令牌的新头名，改名期间两者都在用
+//   - X-Clarkwei-Ui-Session    内置助手 UI 会话
+//   - X-Desktop-Token        桌面形态启动令牌
+//   - X-Clarkwei-UI-Bootstrap  桌面形态 UI 引导凭据
+const corsAllowedHeaders = "Accept, Content-Type, Authorization, X-Requested-With, X-Canvas-Scene, X-Idempotency-Key, X-Canvas-Trace-ID, X-Canvas-Upstream-URL, X-Canvas-Upstream-Format, X-Canvas-Upstream-Base-URL, X-Clarkwei-Access-Token, X-Beeftv-Access-Token, X-Clarkwei-Ui-Session, X-Desktop-Token, X-Clarkwei-UI-Bootstrap"
 
 const corsAllowedMethods = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
 

@@ -6,28 +6,28 @@ import { getSkinAntOverrides, normalizeSkinID } from "@/lib/skin-themes";
 // 主操作、普通选择和开关是不同交互语义，必须各自维护成对的背景/前景色。
 const controlTheme = {
     light: {
-        solidBg: "#171717",
-        solidHoverBg: "#303030",
-        solidActiveBg: "#404040",
+        solidBg: "#2563eb",
+        solidHoverBg: "#1d4ed8",
+        solidActiveBg: "#1e40af",
         solidFg: "#ffffff",
-        checkBg: "#171717",
-        checkHoverBg: "#303030",
-        checkActiveBg: "#404040",
+        checkBg: "#2563eb",
+        checkHoverBg: "#1d4ed8",
+        checkActiveBg: "#1e40af",
         checkFg: "#ffffff",
         switchCheckedBg: "#16a34a",
         switchCheckedHoverBg: "#15803d",
         switchCheckedHandle: "#ffffff",
-        selectedBg: "rgba(17, 17, 17, 0.09)",
-        selectedHoverBg: "rgba(17, 17, 17, 0.13)",
-        selectedActiveBg: "rgba(17, 17, 17, 0.16)",
-        selectedFg: "#171717",
+        selectedBg: "rgba(37, 99, 235, 0.09)",
+        selectedHoverBg: "rgba(37, 99, 235, 0.13)",
+        selectedActiveBg: "rgba(37, 99, 235, 0.16)",
+        selectedFg: "#374151",
         controlSurface: "#ffffff",
-        controlBorder: "rgba(17, 17, 17, 0.18)",
-        controlDisabledBg: "rgba(17, 17, 17, 0.05)",
-        controlDisabledFg: "rgba(17, 17, 17, 0.36)",
-        controlFocus: "rgba(17, 17, 17, 0.24)",
-        switchOffBg: "#b8b8b8",
-        switchOffHoverBg: "#9f9f9f",
+        controlBorder: "rgba(51, 65, 85, 0.16)",
+        controlDisabledBg: "rgba(51, 65, 85, 0.05)",
+        controlDisabledFg: "rgba(55, 65, 81, 0.38)",
+        controlFocus: "rgba(37, 99, 235, 0.28)",
+        switchOffBg: "#cbd5e1",
+        switchOffHoverBg: "#b6c2d2",
         switchOffHandle: "#ffffff",
         success: "#16a34a",
         warning: "#d97706",
@@ -36,58 +36,19 @@ const controlTheme = {
         dangerActive: "#991b1b",
         dangerForeground: "#ffffff",
         info: "#2563eb",
-        menuBg: "#f5f5f5",
-        menuText: "#171717",
-        selectActiveBg: "rgba(17, 17, 17, 0.035)",
-        selectSelectedBg: "rgba(17, 17, 17, 0.065)",
-        selectText: "#171717",
-        tableSelectedBg: "rgba(17, 17, 17, 0.05)",
-        tableSelectedHoverBg: "rgba(17, 17, 17, 0.08)",
-    },
-    dark: {
-        solidBg: "#f5f5f5",
-        solidHoverBg: "#ffffff",
-        solidActiveBg: "#e5e5e5",
-        solidFg: "#171717",
-        checkBg: "#f5f5f5",
-        checkHoverBg: "#ffffff",
-        checkActiveBg: "#e5e5e5",
-        checkFg: "#131313",
-        switchCheckedBg: "#22c55e",
-        switchCheckedHoverBg: "#4ade80",
-        switchCheckedHandle: "#071a0f",
-        selectedBg: "rgba(255, 255, 255, 0.12)",
-        selectedHoverBg: "rgba(255, 255, 255, 0.16)",
-        selectedActiveBg: "rgba(255, 255, 255, 0.2)",
-        selectedFg: "#f5f5f5",
-        controlSurface: "rgba(255, 255, 255, 0.035)",
-        controlBorder: "rgba(255, 255, 255, 0.24)",
-        controlDisabledBg: "rgba(255, 255, 255, 0.06)",
-        controlDisabledFg: "rgba(255, 255, 255, 0.38)",
-        controlFocus: "rgba(255, 255, 255, 0.24)",
-        switchOffBg: "#525252",
-        switchOffHoverBg: "#686868",
-        switchOffHandle: "#f5f5f5",
-        success: "#4ade80",
-        warning: "#fbbf24",
-        danger: "#f87171",
-        dangerHover: "#fca5a5",
-        dangerActive: "#ef4444",
-        dangerForeground: "#2b0808",
-        info: "#60a5fa",
-        menuBg: "#262626",
-        menuText: "#fafafa",
-        selectActiveBg: "rgba(255, 255, 255, 0.055)",
-        selectSelectedBg: "rgba(255, 255, 255, 0.09)",
-        selectText: "#fafafa",
-        tableSelectedBg: "rgba(255, 255, 255, 0.08)",
-        tableSelectedHoverBg: "rgba(255, 255, 255, 0.12)",
+        menuBg: "#eff6ff",
+        menuText: "#000000",
+        selectActiveBg: "rgba(37, 99, 235, 0.05)",
+        selectSelectedBg: "rgba(37, 99, 235, 0.09)",
+        selectText: "#000000",
+        tableSelectedBg: "rgba(37, 99, 235, 0.06)",
+        tableSelectedHoverBg: "rgba(37, 99, 235, 0.1)",
     },
 };
 
-export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): ThemeConfig {
-    const baseColor = dark ? controlTheme.dark : controlTheme.light;
-    const skin = getSkinAntOverrides(skinID, dark ? "dark" : "light");
+export function getAntThemeConfig(skinID: unknown = "classic"): ThemeConfig {
+    const baseColor = controlTheme.light;
+    const skin = getSkinAntOverrides(skinID, "light");
     const color = {
         ...baseColor,
         solidBg: skin.primary || baseColor.solidBg,
@@ -129,21 +90,21 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
         info: skin.info || baseColor.info,
     };
     // 浮层背景必须不透明（0.96 会透出下层内容）；与侧栏切换器等自定义浮层的实底背景保持一致
-    const elevatedBackground = skin.elevatedBackground || (dark ? "rgba(31, 31, 32, 1)" : "rgba(255, 255, 255, 1)");
-    const subtleBackground = skin.subtleBackground || (dark ? "rgba(255, 255, 255, 0.055)" : "rgba(17, 17, 17, 0.035)");
-    const interactiveBorder = skin.controlBorder || (dark ? "rgba(255, 255, 255, 0.18)" : "rgba(17, 17, 17, 0.18)");
+    const elevatedBackground = skin.elevatedBackground || "rgba(255, 255, 255, 1)";
+    const subtleBackground = skin.subtleBackground || "rgba(51, 65, 85, 0.035)";
+    const interactiveBorder = skin.controlBorder || "rgba(51, 65, 85, 0.16)";
     // 信息提示使用独立的浅色/深色表面，不能复用主操作的纯黑/纯白色；
     // 否则 Ant Design 会根据 colorInfo 生成近似纯黑的浅色主题背景，造成文字对比度失效。
-    const infoBackground = dark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 17, 17, 0.045)";
-    const infoBackgroundHover = dark ? "rgba(255, 255, 255, 0.11)" : "rgba(17, 17, 17, 0.07)";
-    const infoBorder = dark ? "rgba(255, 255, 255, 0.2)" : "rgba(17, 17, 17, 0.14)";
+    const infoBackground = "rgba(37, 99, 235, 0.06)";
+    const infoBackgroundHover = "rgba(37, 99, 235, 0.1)";
+    const infoBorder = "rgba(37, 99, 235, 0.24)";
     const infoAccent = color.info;
-    // 黑白主题使用边框表达焦点，避免输入控件周围出现蓝紫色光圈。
+    // 浅色 White & Blue 主题用边框 + 蓝色焦点环表达焦点。
     const focusShadow = "none";
 
     return {
-        algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-        cssVar: { key: `infinite-canvas-${normalizeSkinID(skinID)}-${dark ? "dark" : "light"}` },
+        algorithm: antdTheme.defaultAlgorithm,
+        cssVar: { key: `infinite-canvas-${normalizeSkinID(skinID)}-light` },
         token: {
             colorPrimary: color.solidBg,
             colorPrimaryHover: color.solidHoverBg,
@@ -155,15 +116,19 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
             colorInfoBorder: infoBorder,
             colorInfoBorderHover: infoBorder,
             colorInfo: infoAccent,
-            colorInfoHover: dark ? "#ffffff" : "#27272a",
-            colorInfoActive: dark ? "#d4d4d8" : "#52525b",
-            colorInfoTextHover: dark ? "#fafafa" : "#27272a",
-            colorInfoText: dark ? "#f4f4f5" : "#27272a",
-            colorInfoTextActive: dark ? "#e4e4e7" : "#3f3f46",
+            colorInfoHover: "#1d4ed8",
+            colorInfoActive: "#1e40af",
+            colorInfoTextHover: "#1d4ed8",
+            colorInfoText: "#000000",
+            colorInfoTextActive: "#1e40af",
             colorLink: color.solidBg,
             colorLinkHover: color.solidHoverBg,
             colorLinkActive: color.solidActiveBg,
             colorTextLightSolid: color.solidFg,
+            // White & Blue 主题的基准面：白底 + 纯黑主文字 + 浅灰描边。
+            colorBgBase: "#ffffff",
+            colorTextBase: "#000000",
+            colorBorder: "#e5e7eb",
             colorText: skin.text || undefined,
             colorTextSecondary: skin.textMuted || undefined,
             colorIcon: skin.icon || undefined,
@@ -178,9 +143,9 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
             colorErrorTextActive: color.dangerActive,
             colorBgElevated: elevatedBackground,
             colorBgContainer: skin.controlSurface || undefined,
-            colorBorderSecondary: dark ? "rgba(255, 255, 255, 0.1)" : "rgba(17, 17, 17, 0.09)",
+            colorBorderSecondary: "rgba(51, 65, 85, 0.09)",
             boxShadowSecondary:
-                skin.shadowStyle === "none" ? "none" : skin.shadowStyle === "strong" ? (dark ? "0 28px 84px rgba(0, 0, 0, 0.68)" : "0 26px 72px rgba(15, 23, 42, 0.22)") : dark ? "0 24px 72px rgba(0, 0, 0, 0.48)" : "0 22px 64px rgba(15, 23, 42, 0.14)",
+                skin.shadowStyle === "none" ? "none" : skin.shadowStyle === "strong" ? "0 26px 72px rgba(51, 65, 85, 0.2)" : "0 22px 64px rgba(51, 65, 85, 0.12)",
             borderRadius: skin.borderRadius || 6,
             borderRadiusLG: skin.borderRadiusLG || 8,
             borderRadiusSM: skin.borderRadiusSM || 5,
@@ -237,7 +202,7 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
             },
             Switch: {
                 handleBg: color.switchOffHandle,
-                handleShadow: dark ? "0 1px 4px rgba(0, 0, 0, 0.42)" : "0 1px 2px rgba(0, 0, 0, 0.2)",
+                handleShadow: "0 1px 2px rgba(51, 65, 85, 0.2)",
                 colorPrimary: color.switchCheckedBg,
                 colorPrimaryActive: color.switchCheckedBg,
                 colorPrimaryHover: color.switchCheckedHoverBg,
@@ -283,9 +248,6 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
                 itemHoverBg: color.menuBg,
                 itemSelectedBg: color.menuBg,
                 itemSelectedColor: color.menuText,
-                darkItemHoverBg: controlTheme.dark.menuBg,
-                darkItemSelectedBg: controlTheme.dark.menuBg,
-                darkItemSelectedColor: controlTheme.dark.menuText,
             },
             Select: {
                 borderRadius: skin.inputRadius || skin.borderRadiusSM || 5,
@@ -302,10 +264,10 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
             },
             Table: {
                 headerBg: subtleBackground,
-                headerColor: skin.textMuted || (dark ? "rgba(250, 250, 250, 0.62)" : "rgba(23, 23, 23, 0.58)"),
+                headerColor: skin.textMuted || "rgba(55, 65, 81, 0.6)",
                 headerBorderRadius: 0,
-                rowHoverBg: skin.controlHover || (dark ? "rgba(255, 255, 255, 0.035)" : "rgba(17, 17, 17, 0.025)"),
-                borderColor: skin.controlBorder || (dark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 17, 17, 0.075)"),
+                rowHoverBg: skin.controlHover || "rgba(37, 99, 235, 0.035)",
+                borderColor: skin.controlBorder || "rgba(51, 65, 85, 0.08)",
                 cellPaddingBlockMD: 13,
                 cellPaddingInlineMD: 14,
                 rowSelectedBg: color.tableSelectedBg,
@@ -345,8 +307,8 @@ export function getAntThemeConfig(dark: boolean, skinID: unknown = "classic"): T
                 paddingBlock: 6,
             },
             Skeleton: {
-                gradientFromColor: dark ? "rgba(255, 255, 255, 0.055)" : "rgba(15, 23, 42, 0.055)",
-                gradientToColor: dark ? "rgba(255, 255, 255, 0.11)" : "rgba(15, 23, 42, 0.1)",
+                gradientFromColor: "rgba(51, 65, 85, 0.055)",
+                gradientToColor: "rgba(51, 65, 85, 0.1)",
             },
             Card: {
                 borderRadiusLG: skin.borderRadiusLG || 8,
@@ -406,10 +368,10 @@ export function getWorkspaceAntThemeConfig(): ThemeConfig {
     };
 }
 
-export function getAdminAntThemeConfig(dark: boolean, skinID: unknown = "classic"): ThemeConfig {
-    const base = getAntThemeConfig(dark, skinID);
-    const skin = getSkinAntOverrides(skinID, dark ? "dark" : "light");
-    const mutedForeground = dark ? "rgba(250, 250, 250, 0.58)" : "rgba(23, 23, 23, 0.58)";
+export function getAdminAntThemeConfig(skinID: unknown = "classic"): ThemeConfig {
+    const base = getAntThemeConfig(skinID);
+    const skin = getSkinAntOverrides(skinID, "light");
+    const mutedForeground = "rgba(55, 65, 81, 0.6)";
 
     return {
         ...base,

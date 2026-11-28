@@ -26,11 +26,10 @@ func RegisterAgentOpsRoutes(r gin.IRouter, svc *app.Service, store *agentops.Sto
 	agentops.RegisterDefaultOps(registry)
 
 	r.GET("/ops", func(c *gin.Context) {
-		// server profile 下已登录会话不受 loopback 限制：ServerAuthMiddleware
-		// 已验证 Bearer 会话（非 cookie，不存在跨站伪造风险），而隧道/反代后的
-		// Origin 与后端 Host 必然不一致。desktop profile 没有会话中间件，
-		// SessionAccount 恒为空，行为不变。
-		if _, authed := SessionAccount(c); !authed && !isLoopbackRequest(c.Request) {
+		// 隧道/反代进来的浏览器请求：Origin 与后端 Host 必然不一致，位置判断
+		// 挡不住公网流量，但部署级访问令牌能（见 AccessTokenMiddleware）。
+		// 没有令牌的公网请求一律拒绝。
+		if !DeploymentAuthorized(c) && !isLoopbackRequest(c.Request) {
 			fail(c, http.StatusForbidden, app.BadAuthRequest("操作层只接受本机请求"))
 			return
 		}
@@ -98,11 +97,8 @@ func RegisterAgentOpsRoutes(r gin.IRouter, svc *app.Service, store *agentops.Sto
 	})
 
 	r.POST("/ops/:op", func(c *gin.Context) {
-		// 本机入口 + server profile 已登录会话：Bearer 会话经 ServerAuthMiddleware
-		// 验证（非 cookie，无跨站伪造风险），隧道/反代后的 Origin 与后端 Host
-		// 必然不一致，不能再要求 loopback。desktop profile 没有会话中间件，
-		// SessionAccount 恒为空，行为不变。
-		if _, authed := SessionAccount(c); !authed && !isLoopbackRequest(c.Request) {
+		// 与 GET /ops 同一判据：访问令牌命中即放行，否则只接受本机同源请求。
+		if !DeploymentAuthorized(c) && !isLoopbackRequest(c.Request) {
 			fail(c, http.StatusForbidden, app.BadAuthRequest("操作层只接受本机请求"))
 			return
 		}
@@ -173,7 +169,7 @@ func resolveCaller(c *gin.Context, svc *app.Service, clients *agentops.ClientReg
 	if isAssistantHostRequest(c, svc) {
 		return agentops.Caller{Kind: agentops.CallerAssistant}, "assistant-host", nil
 	}
-	clientID := strings.TrimSpace(c.GetHeader("X-Beeftv-Client"))
+	clientID := strings.TrimSpace(c.GetHeader("X-Clarkwei-Client"))
 	if clientID != "" {
 		token := strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer "))
 		reg, found := clients.Lookup(clientID, token)
@@ -182,16 +178,16 @@ func resolveCaller(c *gin.Context, svc *app.Service, clients *agentops.ClientReg
 		}
 		return agentops.Caller{Kind: agentops.CallerExternal, ReadOnly: reg.Mode == agentops.ClientReadOnly}, reg.Label, nil
 	}
-	if agentops.OwnerTokenMatches(svc.DataDir(), strings.TrimSpace(c.GetHeader("X-Beeftv-Owner"))) {
+	if agentops.OwnerTokenMatches(svc.DataDir(), strings.TrimSpace(c.GetHeader("X-Clarkwei-Owner"))) {
 		return agentops.Caller{Kind: agentops.CallerManual}, "owner", nil
 	}
 	if trustedDesktopUI(c) {
 		return agentops.Caller{Kind: agentops.CallerManual}, "desktop-ui", nil
 	}
-	// server profile：已登录会话即手工 UI 身份。desktop profile 下
-	// SessionAccount 恒为空，不会误授。
-	if _, authed := SessionAccount(c); authed {
-		return agentops.Caller{Kind: agentops.CallerManual}, "session", nil
+	// 公网形态：部署级访问令牌即手工 UI 身份。desktop profile 下没有挂载
+	// 令牌中间件，DeploymentAuthorized 恒为 false，不会误授。
+	if DeploymentAuthorized(c) {
+		return agentops.Caller{Kind: agentops.CallerManual}, "access-token", nil
 	}
 	return agentops.Caller{}, "", errUnidentified
 }
@@ -212,7 +208,7 @@ func trustedDesktopUI(c *gin.Context) bool {
 // take these writes even when a launch token is also present.
 // Hosted runtimes leave DesktopTrust unset and still allow the workspace owner.
 func requireTrustedDesktopWritePrincipal(c *gin.Context, message string) bool {
-	if strings.TrimSpace(c.GetHeader("X-Beeftv-Client")) != "" {
+	if strings.TrimSpace(c.GetHeader("X-Clarkwei-Client")) != "" {
 		fail(c, http.StatusForbidden, app.Forbidden(message))
 		return false
 	}
@@ -298,7 +294,7 @@ func isLoopbackRequest(r *http.Request) bool {
 
 // allowedOrigins 允许显式配置的正式前端 Origin（例如 Wails 宿主页面）。
 func allowedOrigins() []string {
-	raw := strings.TrimSpace(os.Getenv("BEEFTV_ALLOWED_ORIGINS"))
+	raw := strings.TrimSpace(os.Getenv("CLARKWEITV_ALLOWED_ORIGINS"))
 	if raw == "" {
 		return nil
 	}

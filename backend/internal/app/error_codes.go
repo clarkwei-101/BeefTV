@@ -34,6 +34,7 @@ const (
 	ReasonQuotaExceeded           = kernel.ReasonQuotaExceeded
 	ReasonRateLimited             = kernel.ReasonRateLimited
 	ReasonUnavailable             = kernel.ReasonUnavailable
+	ReasonUploadTruncated         = kernel.ReasonUploadTruncated
 	ReasonTimeout                 = kernel.ReasonTimeout
 	ReasonInternal                = kernel.ReasonInternal
 	ReasonBadGateway              = kernel.ReasonBadGateway

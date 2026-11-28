@@ -19,15 +19,15 @@ afterAll(async () => {
     await browser?.close();
 }, 30_000);
 
-async function readPalette({ dark, home, width = 1440 }: { dark: boolean; home: boolean; width?: number }) {
+async function readPalette({ home, width = 1440 }: { home: boolean; width?: number }) {
     await page.setViewportSize({ width, height: 900 });
     await page.setContent(`
-        <html class="${dark ? "dark" : ""}"><head><style>${globalsCss}\n${workspaceCss}\n${homeCss}</style></head>
+        <html class=""><head><style>${globalsCss}\n${workspaceCss}\n${homeCss}</style></head>
         <body><div class="app-user-workspace app-product-workspace ${home ? "app-home-route" : ""}">
             <div class="app-workspace-shell">
                 <aside class="app-workspace-sidebar"><div class="app-workspace-sidebar-nav"></div><div class="app-workspace-sidebar-footer"></div></aside>
-                <div class="app-workspace-stage"><main class="beeftv-home">
-                    <div class="beeftv-home-hero"></div><div class="beeftv-capability-icon"></div><div class="beeftv-recent-card"></div>
+                <div class="app-workspace-stage"><main class="clarkweitv-home">
+                    <div class="clarkweitv-home-hero"></div><div class="clarkweitv-capability-icon"></div><div class="clarkweitv-recent-card"></div>
                     <div class="project-library-card"></div><div class="libtv-create-project-card"></div><div class="libtv-folder-card-cover"></div>
                     <div class="assets-library-page"><div class="canvas-library-frame"></div><div class="assets-inline-search"></div></div>
                     <div class="settings-page"><div class="settings-library-frame"><div class="settings-channel"></div></div></div>
@@ -42,9 +42,9 @@ async function readPalette({ dark, home, width = 1440 }: { dark: boolean; home: 
             sidebar: background(".app-workspace-sidebar"),
             sidebarNav: background(".app-workspace-sidebar-nav"),
             sidebarFooter: background(".app-workspace-sidebar-footer"),
-            hero: background(".beeftv-home-hero"),
-            capability: background(".beeftv-capability-icon"),
-            recent: background(".beeftv-recent-card"),
+            hero: background(".clarkweitv-home-hero"),
+            capability: background(".clarkweitv-capability-icon"),
+            recent: background(".clarkweitv-recent-card"),
             projectCard: background(".project-library-card"),
             projectCreateCard: background(".libtv-create-project-card"),
             assetFrame: background(".assets-library-page .canvas-library-frame"),
@@ -54,37 +54,38 @@ async function readPalette({ dark, home, width = 1440 }: { dark: boolean; home: 
     });
 }
 
-test("dark workspace keeps home, projects, assets and model settings on one near-black palette", async () => {
+// The workspace ships a single White + Blue palette, so home, projects, assets
+// and model settings all resolve to the same light surfaces. There is no dark
+// variant any more: a stray `.dark` class on <html> must not change any of it.
+test("workspace keeps home, projects, assets and model settings on one white palette", async () => {
     const expected = {
-        stage: "rgb(16, 16, 16)",
-        sidebar: "rgb(22, 22, 22)",
-        sidebarNav: "rgb(22, 22, 22)",
-        sidebarFooter: "rgb(22, 22, 22)",
-        hero: "rgb(32, 32, 32)",
-        capability: "rgb(32, 32, 32)",
-        recent: "rgb(22, 22, 22)",
-        projectCard: "rgb(23, 23, 23)",
-        projectCreateCard: "rgb(32, 32, 32)",
-        assetFrame: "rgb(22, 22, 22)",
-        modelFrame: "rgb(22, 22, 22)",
-        modelChannel: "rgb(22, 22, 22)",
+        stage: "rgb(248, 250, 252)",
+        sidebar: "rgb(241, 245, 249)",
+        sidebarNav: "rgb(241, 245, 249)",
+        sidebarFooter: "rgb(241, 245, 249)",
+        hero: "rgb(241, 245, 249)",
+        capability: "rgb(241, 245, 249)",
+        recent: "rgb(255, 255, 255)",
+        projectCard: "rgb(255, 255, 255)",
+        projectCreateCard: "rgb(241, 245, 249)",
+        assetFrame: "rgb(255, 255, 255)",
+        modelFrame: "rgb(255, 255, 255)",
+        modelChannel: "rgb(255, 255, 255)",
     };
     for (const width of [1440, 840]) {
-        expect(await readPalette({ dark: true, home: true, width })).toEqual(expected);
-        expect(await readPalette({ dark: true, home: false, width })).toEqual(expected);
+        expect(await readPalette({ home: true, width })).toEqual(expected);
+        expect(await readPalette({ home: false, width })).toEqual(expected);
     }
-    const lightHome = await readPalette({ dark: false, home: true });
-    expect(lightHome.stage).toBe("rgb(248, 248, 250)");
 });
 
-test("dark project folder and asset search do not keep the brighter gray fills", async () => {
-    await readPalette({ dark: true, home: false });
+test("project folder and asset search stay on the light blue-tinted fills", async () => {
+    await readPalette({ home: false });
     const colors = await page.evaluate(() => ({
         folder: getComputedStyle(document.querySelector(".libtv-folder-card-cover")!).backgroundImage,
         search: getComputedStyle(document.querySelector(".assets-inline-search")!).backgroundColor,
     }));
     const folderTop = colors.folder.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
     expect(folderTop).not.toBeNull();
-    expect(Number(folderTop![1])).toBeLessThanOrEqual(48);
-    expect(colors.search).toBe("rgb(32, 32, 32)");
+    expect(Number(folderTop![1])).toBeGreaterThanOrEqual(239);
+    expect(colors.search).toBe("rgb(241, 245, 249)");
 });

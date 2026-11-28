@@ -63,7 +63,7 @@ func TestResolveAssistantProviderAcceptsLegacyOpenAIProtocol(t *testing.T) {
 		Channels: []AssistantChannel{{
 			ID: "mac-ollama-local", Name: "Qwen3 8B", Enabled: true,
 			BaseURL: "http://127.0.0.1:8198", APIKey: "local",
-			Models:   []string{"qwen3:8b"},
+			Models: []string{"qwen3:8b"},
 			ModelProfiles: []AssistantModelProfile{
 				{Model: "qwen3:8b", Capability: "text", Protocol: "openai"},
 			},

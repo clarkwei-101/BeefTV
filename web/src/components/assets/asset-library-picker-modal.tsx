@@ -557,7 +557,7 @@ function AssetLibraryPickerModalSession({
                                     <div className="mt-3 border-t border-border/40 pt-2">
                                         <button
                                             type="button"
-                                            className={cn("assets-filter-item text-amber-500 hover:text-amber-400 dark:text-amber-400", category === "archived" && "is-active !bg-amber-500/10")}
+                                            className={cn("assets-filter-item text-amber-500 hover:text-amber-400 ", category === "archived" && "is-active !bg-amber-500/10")}
                                             aria-pressed={category === "archived"}
                                             onClick={() => setCategory("archived")}
                                         >

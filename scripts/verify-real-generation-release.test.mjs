@@ -31,7 +31,7 @@ function copyGate(dir) {
 }
 
 function setupRepo(version) {
-  const dir = mkdtempSync(join(tmpdir(), 'beeftv-receipt-'));
+  const dir = mkdtempSync(join(tmpdir(), 'clarkwei-receipt-'));
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
   git('init');
   copyGate(dir);

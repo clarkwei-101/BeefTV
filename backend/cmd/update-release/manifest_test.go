@@ -84,7 +84,7 @@ func TestSignVerifyRoundTripAndTamper(t *testing.T) {
 		t.Fatalf("notes %q", body.Notes)
 	}
 	asset := body.Platforms[platformDarwinARM64]
-	if asset.URL != "https://updates.beefapi.com/beeftv/v1.6.0/BeefTV-v1.6.0-darwin-arm64.zip" {
+	if asset.URL != "https://updates.beefapi.com/beeftv/v1.6.0/clarkweiTV-v1.6.0-darwin-arm64.zip" {
 		t.Fatalf("url %q", asset.URL)
 	}
 	if asset.Size <= 0 || len(asset.SHA256) != 64 {
@@ -184,7 +184,7 @@ func TestPrintLdflags(t *testing.T) {
 		t.Fatalf("missing public key ldflag: %s", got)
 	}
 	t.Setenv(publicKeyEnv, public)
-	t.Setenv("BEEFTV_UPDATER_FEED_URL", "https://example.com/desktop-update.json")
+	t.Setenv("CLARKWEITV_UPDATER_FEED_URL", "https://example.com/desktop-update.json")
 	stdout.Reset()
 	if err := run([]string{"print-ldflags"}, &stdout, ioDiscard{}); err != nil {
 		t.Fatal(err)
@@ -210,14 +210,14 @@ func packageNamed(t *testing.T, dir, platform, version string) string {
 		}
 		writer := zip.NewWriter(file)
 		for name, body := range map[string]string{
-			"BeefTV.app/Contents/MacOS/BeefTV":                                                                   "binary",
-			"BeefTV.app/Contents/Info.plist":                                                                     "<plist></plist>",
-			"BeefTV.app/Contents/Resources/plugin-packages/core.beeftv-plugin":                                   "plugin",
-			"BeefTV.app/Contents/Resources/agent-host/server.mjs":                                                "host",
-			"BeefTV.app/Contents/Resources/agent-host/session-identity.mjs":                                      "identity",
-			"BeefTV.app/Contents/Resources/agent-host/package.json":                                              "{}",
-			"BeefTV.app/Contents/Resources/agent-host/runtime/bin/node":                                          "node",
-			"BeefTV.app/Contents/Resources/agent-host/node_modules/@earendil-works/pi-coding-agent/package.json": "{}",
+			"clarkweiTV.app/Contents/MacOS/clarkweiTV":                                                                   "binary",
+			"clarkweiTV.app/Contents/Info.plist":                                                                     "<plist></plist>",
+			"clarkweiTV.app/Contents/Resources/plugin-packages/core.clarkwei-plugin":                                   "plugin",
+			"clarkweiTV.app/Contents/Resources/agent-host/server.mjs":                                                "host",
+			"clarkweiTV.app/Contents/Resources/agent-host/session-identity.mjs":                                      "identity",
+			"clarkweiTV.app/Contents/Resources/agent-host/package.json":                                              "{}",
+			"clarkweiTV.app/Contents/Resources/agent-host/runtime/bin/node":                                          "node",
+			"clarkweiTV.app/Contents/Resources/agent-host/node_modules/@earendil-works/pi-coding-agent/package.json": "{}",
 		} {
 			header := &zip.FileHeader{Name: name, Method: zip.Deflate}
 			header.SetMode(0o755)
@@ -243,7 +243,7 @@ func packageNamed(t *testing.T, dir, platform, version string) string {
 	}
 	switch platform {
 	case platformDarwinARM64, platformDarwinAMD64:
-		writeFakeDarwinApp(t, filepath.Join(input, "BeefTV.app"))
+		writeFakeDarwinApp(t, filepath.Join(input, "clarkweiTV.app"))
 	case platformWindowsAMD64:
 		writeFakeWindowsBin(t, input)
 	}

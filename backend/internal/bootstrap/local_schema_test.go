@@ -21,9 +21,11 @@ func TestDesktopSchemaExcludesHostedTables(t *testing.T) {
 			t.Fatalf("desktop schema contains hosted table %s", table)
 		}
 	}
-	// v14 起 accounts / auth_sessions 是本地账号表，desktop 与 server 共用同一套
-	// 本地 schema；desktop 只是不挂载会话中间件。
-	if !runtime.db.Migrator().HasTable("accounts") || !runtime.db.Migrator().HasTable("auth_sessions") {
-		t.Fatal("desktop schema is missing the v14 account tables")
+	// 账号系统已退场（v15）：accounts / auth_sessions 都不应存在，
+	// desktop 与 server 共用同一套本地 schema。
+	for _, table := range []string{"accounts", "auth_sessions"} {
+		if runtime.db.Migrator().HasTable(table) {
+			t.Fatalf("desktop schema contains retired account table %s", table)
+		}
 	}
 }

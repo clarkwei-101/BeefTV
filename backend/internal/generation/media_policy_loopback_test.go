@@ -7,7 +7,7 @@ import (
 	"infinite-canvas/backend/internal/model"
 )
 
-// 本机桥接（beeftv_proxy.py）与后端同机，能直接解码内嵌 data URL。
+// 本机桥接（clarkwei_proxy.py）与后端同机，能直接解码内嵌 data URL。
 // 历史上这里 RequireURL=true 会让带参考图的本地视频任务直接失败，
 // 报「当前模型协议要求公网素材地址，本地工作区请改用支持内嵌素材的模型」。
 func TestMediaHydrationPolicyAllowsInlineMediaForLoopbackUpstream(t *testing.T) {

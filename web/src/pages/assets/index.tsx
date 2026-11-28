@@ -164,8 +164,8 @@ function AssetsPageSession() {
     useEffect(() => {
         const button = document.querySelector<HTMLElement>(".assets-new-button");
         if (!button) return;
-        button.style.setProperty("background-color", "#fff", "important");
-        button.style.setProperty("color", "#171717", "important");
+        button.style.setProperty("background-color", "#2563eb", "important");
+        button.style.setProperty("color", "#ffffff", "important");
         button.style.setProperty("border-color", "rgba(255,255,255,.82)", "important");
     });
 
@@ -936,7 +936,7 @@ function AssetsPageSession() {
                                                 { key: "image", icon: <Images />, label: "上传资产", onClick: () => setBatchUploadOpen(true) },
                                                 { key: "folder", icon: <FolderPlus />, label: "新建文件夹", onClick: () => { setFolderName(""); setFolderEditor("new"); } },
                                             ] }}>
-                                                <Button className="assets-new-button" style={{ backgroundColor: "#fff", color: "#171717", borderColor: "rgba(255,255,255,.82)" }} icon={<Plus />}>新建</Button>
+                                                <Button className="assets-new-button" style={{ backgroundColor: "#2563eb", color: "#ffffff", borderColor: "#2563eb" }} icon={<Plus />}>新建</Button>
                                             </Dropdown>
                                         </>
                                     )}
@@ -1077,7 +1077,7 @@ function AssetsPageSession() {
                                     aria-pressed={viewMode === "trash"}
                                     className={cn(
                                         "assets-filter-item w-full transition-colors",
-                                        viewMode === "trash" ? "is-active !bg-amber-500/15 !text-amber-600 dark:!text-amber-400 font-semibold shadow-sm" : "text-foreground/65 hover:text-foreground",
+                                        viewMode === "trash" ? "is-active !bg-amber-500/15 !text-amber-600  font-semibold shadow-sm" : "text-foreground/65 hover:text-foreground",
                                     )}
                                     onClick={() => {
                                         if (viewMode === "trash") {
@@ -1101,7 +1101,7 @@ function AssetsPageSession() {
                         </aside>
                         <section className="min-w-0">
                             {viewMode === "trash" ? (
-                                <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-600 dark:text-amber-300">
+                                <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-600 ">
                                     <div className="flex items-center gap-2">
                                         <AlertTriangle className="size-4 shrink-0 text-amber-500" />
                                         <span>{retentionDays > 0 ? `回收站内的素材将在 ${retentionDays} 天后自动彻底清除。您可以随时还原素材，或手动彻底删除释放空间。` : "回收站内的素材当前设置为永久保留，您可以随时还原素材或手动彻底清除。"}</span>
@@ -1258,7 +1258,7 @@ function AssetsPageSession() {
                             </Form.Item>
                         ) : (
                             <Form.Item label="图片内容" required>
-                                <div className="rounded-lg border border-dashed border-stone-300 p-4 dark:border-stone-700">
+                                <div className="rounded-lg border border-dashed border-stone-300 p-4 ">
                                     <Button disabled={imageUploading} icon={<Upload className="size-4" />} onClick={() => imageInputRef.current?.click()}>
                                         {imageUploading ? (remoteMode ? "正在上传图片" : "正在保存图片") : "选择图片文件"}
                                     </Button>
@@ -1284,7 +1284,7 @@ function AssetsPageSession() {
                         <Typography.Text strong className="text-xs">
                             预览
                         </Typography.Text>
-                        <div className="mt-2 overflow-hidden rounded-md bg-stone-100 dark:bg-stone-900">
+                        <div className="mt-2 overflow-hidden rounded-md bg-stone-100 ">
                             {coverUrl || imageDraft?.dataUrl ? (
                                 <div className={`asset-preview-uploading ${imageUploading ? "is-uploading" : ""}`}>
                                     <img src={coverUrl || imageDraft?.dataUrl} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
@@ -1299,7 +1299,7 @@ function AssetsPageSession() {
                                     ) : null}
                                 </div>
                             ) : (
-                                <div className="flex aspect-[4/3] items-center justify-center bg-stone-100 p-5 text-center text-sm text-stone-500 dark:bg-stone-900">{content || "暂无封面"}</div>
+                                <div className="flex aspect-[4/3] items-center justify-center bg-stone-100 p-5 text-center text-sm text-stone-500 ">{content || "暂无封面"}</div>
                             )}
                             <div className="bg-background p-3">
                                 <Typography.Text strong ellipsis className="block">
@@ -1524,7 +1524,7 @@ function AssetCard({
                     </span>
                 </div>
                 {isTrash ? (
-                    <div className="mt-1 flex items-center gap-1 text-[var(--fs-tiny)] font-medium text-amber-600 dark:text-amber-400" title={formatExpirationDate(asset.updatedAt, retentionDays)}>
+                    <div className="mt-1 flex items-center gap-1 text-[var(--fs-tiny)] font-medium text-amber-600 " title={formatExpirationDate(asset.updatedAt, retentionDays)}>
                         <AlertTriangle className="size-3 shrink-0" />
                         <span>{formatExpirationHint(asset.updatedAt, retentionDays)}</span>
                     </div>

@@ -14,11 +14,11 @@ func TestSanitizeZipNameRejectsUnsafePaths(t *testing.T) {
 		"../etc/passwd",
 		"/tmp/x",
 		"//server/share/x",
-		`C:/Windows/BeefTV.exe`,
-		`C:\Windows\BeefTV.exe`,
+		`C:/Windows/clarkweiTV.exe`,
+		`C:\Windows\clarkweiTV.exe`,
 		`\\server\share\x`,
-		"BeefTV.app/../../outside",
-		"BeefTV.app/Contents/MacOS/./BeefTV",
+		"clarkweiTV.app/../../outside",
+		"clarkweiTV.app/Contents/MacOS/./clarkweiTV",
 		"",
 		"\x00foo",
 	}
@@ -27,8 +27,8 @@ func TestSanitizeZipNameRejectsUnsafePaths(t *testing.T) {
 			t.Fatalf("accepted %q", name)
 		}
 	}
-	rel, dir, err := sanitizeZipName("BeefTV.app/Contents/MacOS/BeefTV")
-	if err != nil || dir || rel != "BeefTV.app/Contents/MacOS/BeefTV" {
+	rel, dir, err := sanitizeZipName("clarkweiTV.app/Contents/MacOS/clarkweiTV")
+	if err != nil || dir || rel != "clarkweiTV.app/Contents/MacOS/clarkweiTV" {
 		t.Fatalf("got %q dir=%v err=%v", rel, dir, err)
 	}
 }
@@ -54,7 +54,7 @@ func TestExtractSecureZipRejectsMaliciousArchives(t *testing.T) {
 			t.Fatal(err)
 		}
 		writer := zip.NewWriter(file)
-		header := &zip.FileHeader{Name: "BeefTV.app/Contents/MacOS/BeefTV"}
+		header := &zip.FileHeader{Name: "clarkweiTV.app/Contents/MacOS/clarkweiTV"}
 		header.SetMode(os.ModeSymlink | 0o755)
 		entry, err := writer.CreateHeader(header)
 		if err != nil {
@@ -80,7 +80,7 @@ func TestExtractSecureZipRejectsMaliciousArchives(t *testing.T) {
 		}
 		writer := zip.NewWriter(file)
 		for i := 0; i < 2; i++ {
-			entry, err := writer.Create("BeefTV.app/Contents/MacOS/BeefTV")
+			entry, err := writer.Create("clarkweiTV.app/Contents/MacOS/clarkweiTV")
 			if err != nil {
 				t.Fatal(err)
 			}

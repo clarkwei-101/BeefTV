@@ -280,9 +280,11 @@ func TestFreshLocalSchemaUsesWorkspaceWithoutIdentityTables(t *testing.T) {
 			t.Fatalf("fresh local schema retained identity table %q", table)
 		}
 	}
-	// v14 起 auth_sessions 是本地账号会话表，不再是托管版遗留表。
-	if !db.Migrator().HasTable("accounts") || !db.Migrator().HasTable("auth_sessions") {
-		t.Fatal("fresh local schema is missing the v14 account tables")
+	// v15 起账号系统退场：accounts / auth_sessions 都必须不存在。
+	for _, table := range []string{"accounts", "auth_sessions"} {
+		if db.Migrator().HasTable(table) {
+			t.Fatalf("fresh local schema retained account table %q", table)
+		}
 	}
 	var count int64
 	if err := db.Table("workspaces").Count(&count).Error; err != nil || count != 1 {
@@ -355,17 +357,11 @@ func TestLocalSchemaUpgradeDropsHostedTablesAndKeepsCoreData(t *testing.T) {
 			t.Fatalf("hosted table %q survived local migration", table)
 		}
 	}
-	// auth_sessions 自 v14 起属于本地账号体系：旧托管表被清掉后由 v14 重建，
-	// 所以它必须存在并且是带 token_hash 的新结构，而不是旧表残留。
-	if !db.Migrator().HasTable("auth_sessions") {
-		t.Fatal("v14 did not recreate the local session table")
-	}
-	hasTokenHash, err := sqliteHasColumn(db, "auth_sessions", "token_hash")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !hasTokenHash {
-		t.Fatal("legacy hosted auth_sessions survived the v14 migration")
+	// 账号系统已在 v15 退场：auth_sessions 与 accounts 都不应残留。
+	for _, table := range []string{"auth_sessions", "accounts"} {
+		if db.Migrator().HasTable(table) {
+			t.Fatalf("account table %q survived local migration", table)
+		}
 	}
 	var count int64
 	if err := db.Model(&model.Project{}).Where("id = ?", "project-keep").Count(&count).Error; err != nil || count != 1 {
@@ -437,7 +433,7 @@ func TestAssistantTurnsMigrationFromPreviewV9(t *testing.T) {
 	if err := db.Order("version").Find(&ledger).Error; err != nil {
 		t.Fatal(err)
 	}
-	if ledger[len(ledger)-1].Version != CurrentSchemaVersion || ledger[len(ledger)-1].Name != "public-auth-accounts" {
+	if ledger[len(ledger)-1].Version != CurrentSchemaVersion || ledger[len(ledger)-1].Name != "retire-account-system" {
 		t.Fatalf("current identity: %+v", ledger[len(ledger)-1])
 	}
 	foundV10 := false
@@ -455,8 +451,11 @@ func TestAssistantTurnsMigrationFromPreviewV9(t *testing.T) {
 	if !db.Migrator().HasTable(&model.CanvasLibraryFolder{}) || !db.Migrator().HasTable(&model.CanvasDrawing{}) {
 		t.Fatal("v12 did not create canvas library tables")
 	}
-	if !db.Migrator().HasTable(&model.Account{}) || !db.Migrator().HasTable(&model.AuthSession{}) {
-		t.Fatal("v14 did not create the local account tables")
+	// 账号系统已在 v15 退场：accounts / auth_sessions 都不应存在。
+	for _, table := range []string{"accounts", "auth_sessions"} {
+		if db.Migrator().HasTable(table) {
+			t.Fatalf("account table %q still exists after the account system was retired", table)
+		}
 	}
 	for i, row := range before {
 		if ledger[i].Name != row.Name || !ledger[i].AppliedAt.Equal(row.AppliedAt) {

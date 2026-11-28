@@ -34,7 +34,7 @@ export const DEFAULT_CANVAS_BACKGROUND_MODE: CanvasBackgroundMode = "dots";
 // explicit "save as default" choices functional under the versioned key.
 const CANVAS_APPEARANCE_DEFAULT_KEY = "infinite-canvas:canvas-appearance-default:v2";
 const HEX_COLOR_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const CUSTOM_GRID_COLOR: Record<CanvasColorTheme, string> = { light: "#000000", dark: "#AFAFAF" };
+const CUSTOM_GRID_COLOR: Record<CanvasColorTheme, string> = { light: "#0f172a", dark: "#AFAFAF" };
 const CUSTOM_GRID_OPACITY = 80;
 
 export function canvasAppearanceForTheme(theme: CanvasColorTheme, previous?: CanvasAppearance): CanvasAppearance {
@@ -60,14 +60,15 @@ export function enterCustomCanvasAppearance(current: CanvasAppearance, currentTh
 }
 
 export function canvasAppearanceBaseTheme(appearance: CanvasAppearance | undefined, fallback: CanvasColorTheme): CanvasColorTheme {
-    if (appearance?.mode === "light" || appearance?.mode === "dark") return appearance.mode;
-    return appearance?.custom?.baseTheme === "light" ? "light" : appearance?.custom?.baseTheme === "dark" ? "dark" : fallback;
+    // White & Blue 主题：画布只保留浅色基底，历史深色 appearance 回落浅色。
+    if (appearance?.mode === "light") return "light";
+    return "light";
 }
 
 export function normalizeCanvasAppearance(value: unknown, fallback: CanvasColorTheme): CanvasAppearance {
     if (!value || typeof value !== "object") return canvasAppearanceForTheme(fallback);
     const candidate = value as Partial<CanvasAppearance>;
-    const mode = candidate.mode === "custom" || candidate.mode === "light" || candidate.mode === "dark" ? candidate.mode : fallback;
+    const mode = candidate.mode === "custom" || candidate.mode === "light" ? candidate.mode : fallback;
     const custom = normalizeCustomAppearance(candidate.custom);
     if (mode === "custom" && !custom) return customCanvasAppearanceFromTheme(fallback);
     return custom ? { mode, custom } : { mode };
@@ -115,7 +116,7 @@ export function readCanvasAppearanceDefault(): CanvasAppearanceDefault | null {
     try {
         const parsed = JSON.parse(value) as Partial<CanvasAppearanceDefault>;
         if (parsed.backgroundMode !== "dots" && parsed.backgroundMode !== "lines" && parsed.backgroundMode !== "blank") return null;
-        const fallback = canvasAppearanceBaseTheme(parsed.appearance, "dark");
+        const fallback = canvasAppearanceBaseTheme(parsed.appearance, "light");
         return {
             appearance: normalizeCanvasAppearance(parsed.appearance, fallback),
             backgroundMode: parsed.backgroundMode,
@@ -126,7 +127,7 @@ export function readCanvasAppearanceDefault(): CanvasAppearanceDefault | null {
 }
 
 export function writeCanvasAppearanceDefault(value: CanvasAppearanceDefault) {
-    const fallback = canvasAppearanceBaseTheme(value.appearance, "dark");
+    const fallback = canvasAppearanceBaseTheme(value.appearance, "light");
     scopedLocalStorage.setItem(CANVAS_APPEARANCE_DEFAULT_KEY, JSON.stringify({
         appearance: normalizeCanvasAppearance(value.appearance, fallback),
         backgroundMode: value.backgroundMode,
@@ -140,7 +141,7 @@ function normalizeCustomAppearance(value: unknown): CanvasCustomAppearance | und
     const gridColor = typeof candidate.gridColor === "string" ? normalizeHexColor(candidate.gridColor) : null;
     if (!backgroundColor || !gridColor) return undefined;
     return {
-        baseTheme: candidate.baseTheme === "light" ? "light" : "dark",
+        baseTheme: "light",
         backgroundColor,
         backgroundBrightness: clampNumber(candidate.backgroundBrightness, -30, 30, 0),
         gridColor,

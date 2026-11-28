@@ -371,7 +371,7 @@ function SelectionToolbar({
             onPointerDown={(event) => event.stopPropagation()}
         >
             <div className="flex size-full items-center">
-                <button type="button" aria-label="关闭情绪调节" className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10" onClick={onClose}>
+                <button type="button" aria-label="关闭情绪调节" className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-black/5 " onClick={onClose}>
                     <X className="size-4" />
                 </button>
                 <span className="mx-2 h-5 w-px" style={{ background: theme.toolbar.border }} />
@@ -382,7 +382,7 @@ function SelectionToolbar({
                 {status !== "detecting" ? (
                     <button
                         type="button"
-                        className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--dock-item-radius)] px-2 text-[var(--fs-label)] font-medium leading-none transition hover:bg-black/5 dark:hover:bg-white/10"
+                        className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--dock-item-radius)] px-2 text-[var(--fs-label)] font-medium leading-none transition hover:bg-black/5 "
                         onClick={onManualSelect}
                     >
                         <SquareDashedMousePointer className="size-3.5" />

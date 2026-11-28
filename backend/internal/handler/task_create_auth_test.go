@@ -34,7 +34,7 @@ func TestRegisteredClientCannotCreatePaidTasksWithDesktopHeaders(t *testing.T) {
 	service := app.NewLocal(repository.New(db), t.TempDir())
 	t.Cleanup(func() { _ = service.Close() })
 	trust := func(r *http.Request) bool {
-		return r.Header.Get("X-Desktop-Token") == "launch" && r.Header.Get("X-Beeftv-UI-Bootstrap") == "ui"
+		return r.Header.Get("X-Desktop-Token") == "launch" && r.Header.Get("X-Clarkwei-UI-Bootstrap") == "ui"
 	}
 	capture := &captureTaskPort{}
 	deps := defaultRuntimeDependencies(service)
@@ -51,14 +51,14 @@ func TestRegisteredClientCannotCreatePaidTasksWithDesktopHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	agentHeaders := map[string]string{
-		"X-Beeftv-Client": reg.ID, "Authorization": "Bearer " + token,
+		"X-Clarkwei-Client": reg.ID, "Authorization": "Bearer " + token,
 	}
 	stolenDesktop := map[string]string{
-		"X-Beeftv-Client": reg.ID, "Authorization": "Bearer " + token,
-		"X-Desktop-Token": "launch", "X-Beeftv-UI-Bootstrap": "ui",
+		"X-Clarkwei-Client": reg.ID, "Authorization": "Bearer " + token,
+		"X-Desktop-Token": "launch", "X-Clarkwei-UI-Bootstrap": "ui",
 	}
 	trustedUI := map[string]string{
-		"X-Desktop-Token": "launch", "X-Beeftv-UI-Bootstrap": "ui",
+		"X-Desktop-Token": "launch", "X-Clarkwei-UI-Bootstrap": "ui",
 	}
 
 	visible := true
@@ -192,7 +192,7 @@ func TestRegisteredClientCannotRetryPaidTasksWithDesktopHeaders(t *testing.T) {
 	}
 	seedRetryableFailedTask(t, db, owner.ID, "retry-auth-1")
 	trust := func(r *http.Request) bool {
-		return r.Header.Get("X-Desktop-Token") == "launch" && r.Header.Get("X-Beeftv-UI-Bootstrap") == "ui"
+		return r.Header.Get("X-Desktop-Token") == "launch" && r.Header.Get("X-Clarkwei-UI-Bootstrap") == "ui"
 	}
 	deps := defaultRuntimeDependencies(service)
 	deps.DesktopTrust = trust
@@ -206,11 +206,11 @@ func TestRegisteredClientCannotRetryPaidTasksWithDesktopHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	agentHeaders := map[string]string{
-		"X-Beeftv-Client": reg.ID, "Authorization": "Bearer " + token,
+		"X-Clarkwei-Client": reg.ID, "Authorization": "Bearer " + token,
 	}
 	stolenDesktop := map[string]string{
-		"X-Beeftv-Client": reg.ID, "Authorization": "Bearer " + token,
-		"X-Desktop-Token": "launch", "X-Beeftv-UI-Bootstrap": "ui",
+		"X-Clarkwei-Client": reg.ID, "Authorization": "Bearer " + token,
+		"X-Desktop-Token": "launch", "X-Clarkwei-UI-Bootstrap": "ui",
 	}
 	path := "/api/tasks/retry-auth-1/retry"
 	message := "任务只能由当前桌面界面重试"
@@ -236,7 +236,7 @@ func TestRegisteredClientCannotRetryPaidTasksWithDesktopHeaders(t *testing.T) {
 	}
 
 	retried := creationAuthCall(t, router, http.MethodPost, path, map[string]string{
-		"X-Desktop-Token": "launch", "X-Beeftv-UI-Bootstrap": "ui",
+		"X-Desktop-Token": "launch", "X-Clarkwei-UI-Bootstrap": "ui",
 	}, "{}")
 	if retried.Code != http.StatusOK {
 		t.Fatalf("trusted desktop UI should retry: %d %s", retried.Code, retried.Body.String())

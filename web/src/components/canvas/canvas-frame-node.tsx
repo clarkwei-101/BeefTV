@@ -225,7 +225,7 @@ export const CanvasFrameNode = React.memo(function CanvasFrameNode({
                 >
                     <button
                         type="button"
-                        className="grid size-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 dark:hover:bg-white/10"
+                        className="grid size-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 "
                         style={{ outlineColor: theme.frame.activeStroke }}
                         aria-label={collapsed ? "展开背板" : "折叠背板"}
                         onMouseDown={(event) => event.stopPropagation()}

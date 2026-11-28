@@ -163,8 +163,53 @@ export async function uploadResourceFile(
         rememberResource(data.resource, expected);
         return data.resource;
     } catch (error) {
+        // A single-shot multipart upload can be cut in half by the ingress
+        // (Vercel rewrite → tunnel → backend). The backend then reports the
+        // truncated body, and the same condition can also surface as a bare
+        // 502 from the edge. Neither is the asset's fault: the chunked path
+        // (8MB pieces) survives it, so fall back instead of failing the user.
+        if (shouldFallbackToChunked(error)) {
+            try {
+                const resource = await uploadFileInChunks(file, name, kind, meta, expected, onProgress);
+                rememberResource(resource, expected);
+                return resource;
+            } catch (fallbackError) {
+                // The fallback did not save the upload. The caller must still
+                // receive the SAME classification the direct path would have
+                // produced — a chunked failure must not turn a transient
+                // failure into a permanent one, nor vice versa.
+                throw normalizeUploadError(fallbackError);
+            }
+        }
         throw normalizeUploadError(error);
     }
+}
+
+// Should this multipart failure be retried through the chunked path?
+//
+// Two distinct symptoms mean "the body did not arrive whole":
+//   * `reason=upload_truncated` — the backend parsed the multipart stream and
+//     found it cut off (see backend/internal/handler/upload_multipart_error.go).
+//   * 502 from the ingress — the edge gave up on the body before forwarding
+//     it (Vercel's rewrite proxy has a ~60s ceiling, and the measured tunnel
+//     bandwidth makes a 30MB reference image exceed it).
+//
+// Failures where a retry is pointless (auth, quota, too-large) must NOT take
+// this path: 401/403/429/413 are excluded explicitly.
+export function shouldFallbackToChunked(error: unknown): boolean {
+    if (isUserScopeAbandonedError(error)) return false;
+    if (error instanceof DOMException && error.name === "AbortError") return false;
+    if (!(error instanceof ApiError)) return false;
+    const status = error.status;
+    if (status !== undefined && [400, 401, 403, 413, 422, 429].includes(status)) {
+        // 400 is only eligible when the backend specifically said the body was
+        // truncated; a plain 400 means the request itself was malformed.
+        if (!(status === 400 && error.reason === "upload_truncated")) return false;
+    }
+    if (error.reason === "upload_truncated") return true;
+    // Edge-level gateway failures: the body never made it to the backend.
+    if (status === 502 || status === 503 || status === 504) return true;
+    return false;
 }
 
 // 分片上传：POST 开始会话 → 逐片 PUT 原始二进制（每片 8MB）→ POST 合并落库。

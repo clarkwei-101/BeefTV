@@ -196,7 +196,7 @@ export function CanvasNodeLightingPanel({ dataUrl, onClose, onConfirm }: { dataU
     };
     const isPositionActive = (position: { azimuth: number; elevation: number }) => position.azimuth === options.azimuth && position.elevation === options.elevation;
 
-    const secondaryButtonClass = "flex h-8 items-center gap-1.5 rounded-[var(--dock-item-radius)] px-3 text-[var(--fs-label)] font-medium transition hover:bg-black/5 dark:hover:bg-white/10";
+    const secondaryButtonClass = "flex h-8 items-center gap-1.5 rounded-[var(--dock-item-radius)] px-3 text-[var(--fs-label)] font-medium transition hover:bg-black/5 ";
 
     return (
         <SpotlightSurface
@@ -215,7 +215,7 @@ export function CanvasNodeLightingPanel({ dataUrl, onClose, onConfirm }: { dataU
                 <button
                     type="button"
                     aria-label="关闭打光效果"
-                    className="grid size-8 place-items-center rounded-[var(--r-md)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                    className="grid size-8 place-items-center rounded-[var(--r-md)] transition-colors hover:bg-black/5 "
                     style={{ color: theme.node.muted }}
                     onClick={onClose}
                 >
@@ -422,7 +422,7 @@ function PromptTemplateDialog({ isOpen, title, description, value, defaultValue,
             >
                 <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: theme.toolbar.border }}>
                     <span className="text-sm font-semibold">{title}</span>
-                    <button type="button" aria-label="关闭提示词设置" className="grid size-6 place-items-center rounded-[var(--r-md)] transition hover:bg-black/5 dark:hover:bg-white/10" onClick={onClose}><X className="size-4" /></button>
+                    <button type="button" aria-label="关闭提示词设置" className="grid size-6 place-items-center rounded-[var(--r-md)] transition hover:bg-black/5 " onClick={onClose}><X className="size-4" /></button>
                 </div>
                 <div className="space-y-3 px-5 py-4">
                     {description ? (

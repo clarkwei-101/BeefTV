@@ -2,9 +2,9 @@
 
 set -Eeuo pipefail
 
-REPOSITORY_URL="${REPOSITORY_URL:-https://github.com/glanderness/BeefTV.git}"
+REPOSITORY_URL="${REPOSITORY_URL:-https://github.com/glanderness/clarkweiTV.git}"
 REPOSITORY_REF="${REPOSITORY_REF:-main}"
-INSTALL_DIR="${INSTALL_DIR:-/opt/beeftv}"
+INSTALL_DIR="${INSTALL_DIR:-/opt/clarkwei}"
 CANVAS_HTTP_PORT="${CANVAS_HTTP_PORT:-3000}"
 COMPOSE_FILE="docker-compose.deploy.yml"
 BUILD_COMPOSE_FILE="docker-compose.build.yml"
@@ -64,7 +64,7 @@ install_docker() {
 }
 
 sync_source() {
-    step "下载BeefTV源码"
+    step "下载clarkweiTV源码"
     if [[ -d "$INSTALL_DIR/.git" ]]; then
         cd "$INSTALL_DIR"
         [[ -z "$(git status --porcelain --untracked-files=no)" ]] || fail "$INSTALL_DIR 存在本地代码改动，请先处理后再更新"

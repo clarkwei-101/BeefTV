@@ -9,6 +9,7 @@ describe("create page sidebar theme", () => {
         expect(styles).not.toContain(".app-workspace-shell.is-creation-workspace .app-workspace-sidebar");
         expect(styles).toContain(".app-workspace-shell.is-creation-workspace .app-workspace-stage");
         expect(styles).toContain("background: color-mix(in srgb, var(--workspace-sidebar) 96%, var(--foreground) 4%);");
-        expect(styles.match(/--workspace-sidebar: var\(--workspace-navigation\);/g)?.length).toBeGreaterThanOrEqual(4);
+        // 工作台只剩浅色一档，深色副本已删除，所以侧栏变量的声明次数随之减少。
+        expect(styles.match(/--workspace-sidebar: var\(--workspace-navigation\);/g)?.length).toBeGreaterThanOrEqual(3);
     });
 });

@@ -9,23 +9,24 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"infinite-canvas/backend/internal/agentops"
-	"infinite-canvas/backend/internal/model"
 )
 
-// 公网回归：经隧道进来的浏览器 Origin 与后端 Host 不一致，
-// 已登录会话（ServerAuthMiddleware 注入）必须能走 /api/ops 写画布；
-// 未登录的公网请求仍 403。
-func TestServerSessionCanCommitThroughPublicOrigin(t *testing.T) {
+// 公网回归：经隧道进来的浏览器 Origin 与后端 Host 不一致。
+// 带部署级访问令牌的公网请求必须能走 /api/ops 写画布；
+// 没有令牌的公网请求仍 403。
+//
+// 这里验证的是「访问令牌取代了过去的登录会话」这一替代关系。
+func TestPublicAccessTokenCanCommitThroughPublicOrigin(t *testing.T) {
 	env := newAssistantTestEnv(t, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
-		c.Set(authSessionKey, &model.Account{ID: "tester", Username: "tester"})
+		c.Set(accessTokenAuthorizedKey, true)
 	})
 	router.Use(RuntimeDependenciesMiddleware(RuntimeDependencies{}))
 	api := router.Group("/api")
 	RegisterAgentOpsRoutes(api, env.service, agentops.NewStore(env.service.Database()), env.clients)
 
-	postPublic := func(opID string, withSession bool) (int, string) {
+	postPublic := func(opID string, authorized bool) (int, string) {
 		body := `{"opId":"` + opID + `","params":{"canvasId":"` + env.canvasID +
 			`","expectedRevision":1,"document":{"title":"公网提交","nodes":[{"id":"n1","type":"text","title":"公网"}],"connections":[]}}}`
 		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:18090/api/ops/canvas.document.commit", strings.NewReader(body))
@@ -34,8 +35,8 @@ func TestServerSessionCanCommitThroughPublicOrigin(t *testing.T) {
 		req.RemoteAddr = "10.0.0.9:5555"
 		req.Header.Set("Origin", "https://nearest-christ-brokers-fiscal.trycloudflare.com")
 		req.Header.Set("Content-Type", "application/json")
-		if !withSession {
-			// 去掉会话：复刻未登录公网请求。
+		if !authorized {
+			// 去掉令牌授权：复刻未授权公网请求。
 			clean := gin.New()
 			clean.Use(RuntimeDependenciesMiddleware(RuntimeDependencies{}))
 			cleanAPI := clean.Group("/api")
@@ -49,10 +50,10 @@ func TestServerSessionCanCommitThroughPublicOrigin(t *testing.T) {
 		return rec.Code, rec.Body.String()
 	}
 
-	if code, body := postPublic("public-session-1", false); code != http.StatusForbidden {
-		t.Fatalf("未登录公网请求应 403: %d %s", code, body)
+	if code, body := postPublic("public-token-1", false); code != http.StatusForbidden {
+		t.Fatalf("未授权公网请求应 403: %d %s", code, body)
 	}
-	if code, body := postPublic("public-session-2", true); code != http.StatusOK {
-		t.Fatalf("已登录会话公网提交失败: %d %s", code, body)
+	if code, body := postPublic("public-token-2", true); code != http.StatusOK {
+		t.Fatalf("带访问令牌的公网提交失败: %d %s", code, body)
 	}
 }

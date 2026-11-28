@@ -106,7 +106,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
 
 // 401 广播：token 过期或被吊销时回到未登录态（不自动跳登录页，由守卫决定）。
 if (typeof window !== "undefined") {
-    window.addEventListener("beeftv:auth-expired", () => {
+    window.addEventListener("clarkweitv:auth-expired", () => {
         writeAuthToken(null);
         useSessionStore.setState({ account: null });
     });

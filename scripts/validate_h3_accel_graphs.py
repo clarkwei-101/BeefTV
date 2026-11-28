@@ -18,22 +18,22 @@ import urllib.error
 import urllib.request
 
 COMFY = os.environ.get("COMFY", "http://192.168.1.193:8188")
-PROXY_PY = pathlib.Path(__file__).resolve().parent.parent / "beeftv_proxy.py"
+PROXY_PY = pathlib.Path(__file__).resolve().parent.parent / "clarkwei_proxy.py"
 
 VARIANTS = {
     "baseline (int8)": {},
-    "fp8 unet": {"BEEFTV_H3_UNET": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"},
-    "easycache 0.2": {"BEEFTV_H3_EASYCACHE_THRESHOLD": "0.2"},
-    "torch.compile": {"BEEFTV_H3_TORCH_COMPILE": "1"},
+    "fp8 unet": {"CLARKWEITV_H3_UNET": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"},
+    "easycache 0.2": {"CLARKWEITV_H3_EASYCACHE_THRESHOLD": "0.2"},
+    "torch.compile": {"CLARKWEITV_H3_TORCH_COMPILE": "1"},
     "easycache + torch.compile": {
-        "BEEFTV_H3_EASYCACHE_THRESHOLD": "0.2",
-        "BEEFTV_H3_TORCH_COMPILE": "1",
+        "CLARKWEITV_H3_EASYCACHE_THRESHOLD": "0.2",
+        "CLARKWEITV_H3_TORCH_COMPILE": "1",
     },
 }
 
 
 def build(env):
-    for k in [k for k in os.environ if k.startswith("BEEFTV_H3_")]:
+    for k in [k for k in os.environ if k.startswith("CLARKWEITV_H3_")]:
         os.environ.pop(k)
     os.environ.update(env)
     import importlib.util

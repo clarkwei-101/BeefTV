@@ -27,15 +27,15 @@ func validateDarwinLayout(root string) error {
 	bundle := filepath.Join(root, appBundleName)
 	info, err := os.Lstat(bundle)
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("更新包缺少 BeefTV.app")
+		return fmt.Errorf("更新包缺少 clarkweiTV.app")
 	}
-	exe := filepath.Join(bundle, "Contents", "MacOS", "BeefTV")
+	exe := filepath.Join(bundle, "Contents", "MacOS", "clarkweiTV")
 	if err := requireRegularFile(exe, true); err != nil {
 		return err
 	}
 	// 随包 CLI 在主程序旁的 cli 目录里：外部 Agent 靠它接入，缺了就不是完整的安装版。
 	if err := requireRegularFile(filepath.Join(bundle, "Contents", "MacOS", cliDirName, darwinCLIName), true); err != nil {
-		return fmt.Errorf("更新包缺少随包 beeftv CLI: %w", err)
+		return fmt.Errorf("更新包缺少随包 clarkwei CLI: %w", err)
 	}
 	if err := validateAgentHost(filepath.Join(bundle, "Contents", "Resources", "agent-host"), "runtime/bin/node", true); err != nil {
 		return err
@@ -57,10 +57,10 @@ func validateWindowsLayout(root string) error {
 	}
 	exe := filepath.Join(root, windowsExeName)
 	if err := requireRegularFile(exe, false); err != nil {
-		return fmt.Errorf("更新包缺少 BeefTV.exe")
+		return fmt.Errorf("更新包缺少 clarkweiTV.exe")
 	}
 	if err := requireRegularFile(filepath.Join(root, cliDirName, windowsCLIName), false); err != nil {
-		return fmt.Errorf("更新包缺少随包 beeftv CLI: %w", err)
+		return fmt.Errorf("更新包缺少随包 clarkwei CLI: %w", err)
 	}
 	plugins := filepath.Join(root, pluginDirName)
 	info, err := os.Lstat(plugins)
@@ -76,7 +76,8 @@ func validateWindowsLayout(root string) error {
 		if entry.IsDir() {
 			return fmt.Errorf("官方插件目录布局无效")
 		}
-		if strings.HasSuffix(strings.ToLower(entry.Name()), pluginExtension) {
+		name := strings.ToLower(entry.Name())
+		if strings.HasSuffix(name, pluginExtension) || strings.HasSuffix(name, legacyPluginExtension) {
 			if err := requireRegularFile(filepath.Join(plugins, entry.Name()), false); err != nil {
 				return err
 			}

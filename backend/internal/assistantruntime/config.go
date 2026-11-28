@@ -13,14 +13,14 @@ const hostConfigFile = "agent_config.json"
 // hostDirEnv 允许本机部署显式指定内置宿主目录。
 // 打包形态（.app）由 BundledConfig 解析 Resources/agent-host；
 // 本机开发形态没有随包运行时，需要靠这个变量或仓库内回退找到 agent-host/。
-const hostDirEnv = "BEEFTV_AGENT_HOST_DIR"
+const hostDirEnv = "CLARKWEITV_AGENT_HOST_DIR"
 
 // hostDiscoveryEnv 控制是否允许从工作目录向上自动发现仓库内的 agent-host/。
 //
 // 自动发现是本机开发形态的便利（`go run ./cmd/server` 时 CWD 在 backend/），
 // 但它依赖 CWD，测试进程同样跑在仓库里，会让"本机没有宿主"的用例失真。
-// 设为 "0"/"false"/"off" 时关闭自动发现，显式 BEEFTV_AGENT_HOST_DIR 仍然生效。
-const hostDiscoveryEnv = "BEEFTV_AGENT_HOST_DISCOVERY"
+// 设为 "0"/"false"/"off" 时关闭自动发现，显式 CLARKWEITV_AGENT_HOST_DIR 仍然生效。
+const hostDiscoveryEnv = "CLARKWEITV_AGENT_HOST_DISCOVERY"
 
 // HostConfig 记录当前使用的文本模型与宿主启动命令；由本机用户在设置里配置。
 type HostConfig struct {
@@ -114,7 +114,7 @@ func BundledConfig(executable, goos string) HostConfig {
 // LocalHostConfig 解析本机（非打包）部署的内置宿主。
 //
 // 打包形态由 BundledConfig 负责；本机开发/本机 Web 形态没有 .app 布局，
-// 宿主目录来自 BEEFTV_AGENT_HOST_DIR，或从当前工作目录向上找仓库里的
+// 宿主目录来自 CLARKWEITV_AGENT_HOST_DIR，或从当前工作目录向上找仓库里的
 // agent-host/。找不到时返回空配置，调用方按"未配置宿主"处理。
 func LocalHostConfig() HostConfig {
 	for _, dir := range localHostDirCandidates() {

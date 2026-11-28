@@ -246,7 +246,7 @@ func (t *ffmpegLogTail) FontFailure() bool {
 }
 
 func (r *Renderer) materialize(ctx context.Context, plan *Plan) (string, map[string]string, func(), error) {
-	tmpDir, err := os.MkdirTemp("", "beeftv-render-*")
+	tmpDir, err := os.MkdirTemp("", "clarkwei-render-*")
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("创建临时目录失败: %w", err)
 	}

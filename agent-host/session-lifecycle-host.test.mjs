@@ -11,7 +11,7 @@ import { canvasKey } from './session-owner.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function withHost(run, envExtra = {}) {
-  const directory = mkdtempSync(path.join(tmpdir(), 'beeftv session lifecycle '));
+  const directory = mkdtempSync(path.join(tmpdir(), 'clarkwei session lifecycle '));
   const hostToken = 'synthetic-lifecycle-host';
   let child;
   let base;
@@ -29,7 +29,7 @@ async function withHost(run, envExtra = {}) {
   const api = async (route, body) => {
     const response = await fetch(base + route, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', 'X-Beeftv-Agent-Token': hostToken },
+      headers: { 'content-type': 'application/json', 'X-Clarkwei-Agent-Token': hostToken },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(20000),
     });
@@ -40,7 +40,7 @@ async function withHost(run, envExtra = {}) {
   };
   const ops = createServer(async (req, res) => {
     res.setHeader('content-type', 'application/json');
-    if (req.headers['x-beeftv-agent-token'] !== hostToken) { res.writeHead(403).end('{}'); return; }
+    if (req.headers['x-clarkwei-agent-token'] !== hostToken) { res.writeHead(403).end('{}'); return; }
     if (req.url === '/api/ops') {
       res.end(JSON.stringify({ code: 0, data: { ops: [{ id: 'canvas.get', summary: 'Read', readOnly: true, scope: 'canvas', params: { type: 'object', properties: { canvasId: { type: 'string' } }, required: ['canvasId'] } }] } }));
       return;
@@ -76,15 +76,15 @@ async function withHost(run, envExtra = {}) {
     base = `http://127.0.0.1:${port}`;
     const env = {
       ...process.env,
-      BEEFTV_AGENT_DATA_DIR: directory,
-      BEEFTV_AGENT_HOST_TOKEN: hostToken,
-      BEEFTV_AGENT_PORT: String(port),
-      BEEFTV_OPS_URL: `http://127.0.0.1:${opsPort}/api`,
-      BEEFTV_AGENT_API: 'openai-completions',
-      BEEFTV_AGENT_MODEL: 'synthetic',
-      BEEFTV_AGENT_API_KEY: 'synthetic-only',
-      BEEFTV_AGENT_BASE_URL: `http://127.0.0.1:${modelPort}/v1`,
-      BEEFTV_AGENT_TURN_TIMEOUT_MS: '20000',
+      CLARKWEITV_AGENT_DATA_DIR: directory,
+      CLARKWEITV_AGENT_HOST_TOKEN: hostToken,
+      CLARKWEITV_AGENT_PORT: String(port),
+      CLARKWEITV_OPS_URL: `http://127.0.0.1:${opsPort}/api`,
+      CLARKWEITV_AGENT_API: 'openai-completions',
+      CLARKWEITV_AGENT_MODEL: 'synthetic',
+      CLARKWEITV_AGENT_API_KEY: 'synthetic-only',
+      CLARKWEITV_AGENT_BASE_URL: `http://127.0.0.1:${modelPort}/v1`,
+      CLARKWEITV_AGENT_TURN_TIMEOUT_MS: '20000',
       ...envExtra,
     };
     child = spawn('node', [path.join(root, 'agent-host/server.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -37,7 +37,7 @@ func TestExportRedactsSensitiveValuesFromFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	svc := New(Dependencies{Store: repository.New(db), Brand: staticBrand{name: "BeefTV", slug: "beeftv"}})
+	svc := New(Dependencies{Store: repository.New(db), Brand: staticBrand{name: "clarkweiTV", slug: "clarkwei"}})
 	bundle, err := svc.Export("user-1", ExportRequest{
 		From: now.Add(-2 * time.Minute).Format(time.RFC3339Nano), To: now.Add(time.Minute).Format(time.RFC3339Nano), TaskID: "task-1",
 		Description: "页面报错", ClientEvents: []ClientEvent{{ID: "event-1", Message: "cookie=client-secret", TraceID: "trace-1"}},

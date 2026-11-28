@@ -5,6 +5,7 @@ import { getMediaBlob, uploadMediaFile } from "@/services/file-storage";
 import { imageToDataUrl, uploadImage } from "@/services/image-storage";
 import type { Asset } from "@/stores/use-asset-store";
 import { registerPlugin } from "../plugin-registry";
+import { PLUGIN_API_VERSION } from "../plugin-types";
 import type { AssetSourceProvider, ExternalAssetItem, PluginHostContext, RegisteredPlugin } from "../plugin-types";
 
 export const EAGLE_PLUGIN_ID = "eagle-asset-connector";
@@ -96,7 +97,7 @@ export const eagleAssetPlugin: RegisteredPlugin = {
         version: "0.3.0",
         publishedAt: "2026-08-21",
         updatedAt: "2026-08-22",
-        apiVersion: "beeftv.plugin/v1",
+        apiVersion: PLUGIN_API_VERSION,
         description: "把 Eagle 作为站点的外部素材来源，直接浏览原始文件夹并读写 Eagle 文件。",
         documentation: eaglePluginDocumentation,
         author: "开源社区",

@@ -80,7 +80,7 @@ export function ColorGradeNodeContent({ node, theme }: ColorGradeNodeContentProp
                     ))}
                     <button
                         type="button"
-                        className="mt-1 inline-flex items-center gap-1 rounded px-1 outline-none transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                        className="mt-1 inline-flex items-center gap-1 rounded px-1 outline-none transition-colors hover:bg-black/5 "
                         style={{ fontSize: "var(--fs-tiny)", color: theme.node.muted }}
                         onClick={() => updateMetadata?.(node.id, { colorGrade: DEFAULT_COLOR_GRADE })}
                     >

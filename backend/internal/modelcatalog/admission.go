@@ -362,17 +362,17 @@ func ChannelAPIFormatForProtocol(channelDefault string, protocol model.ChannelIn
 // Returns (result, true) when the ID was a local model format and was handled.
 // Returns (nil, false) when the ID is not a local model format and normal
 // hosted-model processing should continue.
-// LocalProxyBaseURLEnv overrides where local channels reach beeftv_proxy.py.
+// LocalProxyBaseURLEnv overrides where local channels reach clarkwei_proxy.py.
 const LocalProxyBaseURLEnv = "CANVAS_LOCAL_PROXY_BASE_URL"
 
-// LocalProxyTokenEnv carries the shared secret that beeftv_proxy.py enforces
-// on /v1/* when BEEFTV_PROXY_TOKEN is set. The deploy script writes the same
+// LocalProxyTokenEnv carries the shared secret that clarkwei_proxy.py enforces
+// on /v1/* when CLARKWEITV_PROXY_TOKEN is set. The deploy script writes the same
 // token into the local channel apiKey, but admission must also work when the
 // channel config predates token enforcement — read the server env as fallback
 // so generation doesn't silently use the sentinel and get 401'd upstream.
-const LocalProxyTokenEnv = "BEEFTV_PROXY_TOKEN"
+const LocalProxyTokenEnv = "CLARKWEITV_PROXY_TOKEN"
 
-// DefaultLocalProxyBaseURL is an IPv4 literal on purpose: beeftv_proxy.py binds
+// DefaultLocalProxyBaseURL is an IPv4 literal on purpose: clarkwei_proxy.py binds
 // 0.0.0.0 only, so "localhost" resolves to ::1 first and every call is refused.
 const DefaultLocalProxyBaseURL = "http://127.0.0.1:8198"
 
@@ -412,9 +412,9 @@ func resolveLocalModelSelection(logicalModelID string, input map[string]any, tas
 	modelKey := strings.TrimSpace(parts[1])
 
 	// Determine the proxy base URL and interface type from the channel ID.
-	// Local channels all point at the local beeftv_proxy.py.
+	// Local channels all point at the local clarkwei_proxy.py.
 	//
-	// The default must be an IPv4 literal, NOT "localhost": beeftv_proxy.py binds
+	// The default must be an IPv4 literal, NOT "localhost": clarkwei_proxy.py binds
 	// 0.0.0.0 (IPv4 only), while Go's resolver prefers ::1 for "localhost", so a
 	// localhost base URL fails with "dial tcp [::1]:8198: connection refused" and
 	// every local generation dies at the network layer. Override with
@@ -435,19 +435,18 @@ func resolveLocalModelSelection(logicalModelID string, input map[string]any, tas
 		// Ollama on Mac Studio for local text (qwen3:8b，移除 DS4 后接管全部文本)
 		baseURL = localProxyBaseURL()
 		apiFormat = "openai"
-	case "dgx-deepseek-local":
-		// DeepSeek V4 Flash on DGX Spark, long-context text.
-		// 之前漏了这个渠道：它落到下面的 default 分支返回 false，任务就退回
-		// 系统渠道解析，而本地渠道是 user scope、channelId 为空，后端直接返回
-		// "必须指定系统渠道和模型"，DeepSeek 在界面上选不中。
-		baseURL = localProxyBaseURL()
-		apiFormat = "openai"
 	case "mac-piper-local":
 		// Piper TTS on Mac Studio for local audio
 		baseURL = localProxyBaseURL()
 		apiFormat = "openai"
 	default:
 		// Unknown local channel — pass through and let execution fail with a clear error.
+		//
+		// dgx-deepseek-local 曾经在这里：DS4 于 2026-10-26 从本项目退役
+		// （代理的 DeepSeek 分支与该渠道一起删除，文本一律走 Mac Ollama），
+		// 但这个 case 一直留着。留着它会让一个已经没有任何上游的渠道 id
+		// 继续被当成「本地可解析」，任务提交后必然失败；删掉后它落到
+		// default 分支，前端会明确看到「模型目录已更新，请重新选择」。
 		return nil, false
 	}
 
@@ -487,8 +486,8 @@ func resolveLocalModelSelection(logicalModelID string, input map[string]any, tas
 	cfg["apiFormat"] = apiFormat
 	cfg["model"] = modelKey
 
-	// Local proxies (beeftv_proxy.py on this Mac) validate the shared secret on
-	// /v1/* when BEEFTV_PROXY_TOKEN is set — they just route by model, but the
+	// Local proxies (clarkwei_proxy.py on this Mac) validate the shared secret on
+	// /v1/* when CLARKWEITV_PROXY_TOKEN is set — they just route by model, but the
 	// executor's validatePreparedInput rejects an empty apiKey with "后端生成任务缺少
 	// Base URL、API Key 或模型名". Prefer the channel's own apiKey (the deploy
 	// script writes the real token there); fall back to the server env token;
@@ -501,7 +500,7 @@ func resolveLocalModelSelection(logicalModelID string, input map[string]any, tas
 		}
 	}
 
-	// Set interface type based on capability. The local proxy (beeftv_proxy.py)
+	// Set interface type based on capability. The local proxy (clarkwei_proxy.py)
 	// exposes one OpenAI-compatible surface per capability, so we use the
 	// capability-appropriate type rather than the upstream channel-specific
 	// types like newapi-channel-2.

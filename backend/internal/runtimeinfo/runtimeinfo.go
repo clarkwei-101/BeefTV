@@ -1,10 +1,10 @@
 // Package runtimeinfo 描述「正在运行的本机工作区」这一事实：地址、进程、版本。
 //
 // 桌面后端监听的是动态端口，外部客户端没法猜。桌面运行时在开始监听后把地址写进
-// 数据目录里的 runtime.json（0600），干净退出时删掉；CLI 在没有显式 BEEFTV_BASE_URL
+// 数据目录里的 runtime.json（0600），干净退出时删掉；CLI 在没有显式 CLARKWEITV_BASE_URL
 // 时读它。进程已经不在了的文件视为过期，绝不拿它去连一个别的进程占用的端口。
 //
-// 这个包被桌面后端与 beeftv CLI 共用，所以只依赖标准库：CLI 不该因为读一个地址
+// 这个包被桌面后端与 clarkwei CLI 共用，所以只依赖标准库：CLI 不该因为读一个地址
 // 就把整个后端（数据库、服务层）链接进去。
 package runtimeinfo
 
@@ -111,12 +111,12 @@ func Discover(dataDir string) (Info, bool) {
 }
 
 // DefaultDataDir 与桌面应用的 defaultDataDir（backend/cmd/desktop/main.go）保持同一套规则：
-// CANVAS_DESKTOP_DATA_DIR 覆盖优先，否则用户配置目录下的 BeefTV
-// （macOS ~/Library/Application Support/BeefTV，Windows %AppData%\BeefTV）。
+// CANVAS_DESKTOP_DATA_DIR 覆盖优先，否则用户配置目录下的 clarkweiTV
+// （macOS ~/Library/Application Support/clarkweiTV，Windows %AppData%\clarkweiTV）。
 // 这里刻意重复这一小段路径逻辑，而不是让 CLI 依赖桌面 main 包。
-// BEEFTV_DATA_DIR 是 CLI 侧的显式指定，用来连非默认目录的工作区。
+// CLARKWEITV_DATA_DIR 是 CLI 侧的显式指定，用来连非默认目录的工作区。
 func DefaultDataDir() (string, error) {
-	for _, name := range []string{"BEEFTV_DATA_DIR", "CANVAS_DESKTOP_DATA_DIR"} {
+	for _, name := range []string{"CLARKWEITV_DATA_DIR", "CANVAS_DESKTOP_DATA_DIR"} {
 		if override := strings.TrimSpace(os.Getenv(name)); override != "" {
 			return override, nil
 		}
@@ -125,7 +125,7 @@ func DefaultDataDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("定位用户应用数据目录: %w", err)
 	}
-	return filepath.Join(root, "BeefTV"), nil
+	return filepath.Join(root, "clarkweiTV"), nil
 }
 
 // ProcessAlive 判断 PID 是否还在。

@@ -1,4 +1,4 @@
-"""Tests for the chat-completion request contract of the BeefTV proxy.
+"""Tests for the chat-completion request contract of the clarkweiTV proxy.
 
 The built-in creation assistant (agent host) always sends the standard OpenAI
 tool-calling fields. The request model rejected them, so every assistant turn
@@ -12,14 +12,14 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-MODULE_PATH = Path(__file__).resolve().parent.parent / "beeftv_proxy.py"
+MODULE_PATH = Path(__file__).resolve().parent.parent / "clarkwei_proxy.py"
 
-spec = importlib.util.spec_from_file_location("beeftv_proxy", MODULE_PATH)
-beeftv_proxy = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(beeftv_proxy)
+spec = importlib.util.spec_from_file_location("clarkwei_proxy", MODULE_PATH)
+clarkwei_proxy = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(clarkwei_proxy)
 
-ChatCompletionRequest = beeftv_proxy.ChatCompletionRequest
-Message = beeftv_proxy.Message
+ChatCompletionRequest = clarkwei_proxy.ChatCompletionRequest
+Message = clarkwei_proxy.Message
 
 
 def _tool(name: str = "canvas_get") -> dict:
@@ -125,12 +125,12 @@ def test_message_text_flattens_multimodal_parts():
             {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA"}},
         ],
     )
-    assert beeftv_proxy.message_text(message) == "hello"
+    assert clarkwei_proxy.message_text(message) == "hello"
 
 
 def test_message_text_handles_plain_string():
     message = Message(role="user", content="hello")
-    assert beeftv_proxy.message_text(message) == "hello"
+    assert clarkwei_proxy.message_text(message) == "hello"
 
 
 def test_openai_message_payload_keeps_tool_fields():
@@ -139,7 +139,7 @@ def test_openai_message_payload_keeps_tool_fields():
         content=None,
         tool_calls=[{"id": "call_1", "type": "function", "function": {"name": "x", "arguments": "{}"}}],
     )
-    payload = beeftv_proxy.openai_message_payload(message)
+    payload = clarkwei_proxy.openai_message_payload(message)
     assert payload["tool_calls"]
     assert payload["content"] is None
 
@@ -151,14 +151,14 @@ def test_tool_call_arguments_stringifies_ollama_object():
     ``JSON.parse`` on it unconditionally — a dict there raises and kills
     the turn before the tool runs.
     """
-    encoded = beeftv_proxy.tool_call_arguments({"title": "Hello"})
+    encoded = clarkwei_proxy.tool_call_arguments({"title": "Hello"})
     assert isinstance(encoded, str)
     assert json.loads(encoded) == {"title": "Hello"}
 
 
 def test_tool_call_arguments_passes_string_through():
-    assert beeftv_proxy.tool_call_arguments('{"title":"Hello"}') == '{"title":"Hello"}'
+    assert clarkwei_proxy.tool_call_arguments('{"title":"Hello"}') == '{"title":"Hello"}'
 
 
 def test_tool_call_arguments_defaults_to_empty_object():
-    assert beeftv_proxy.tool_call_arguments(None) == "{}"
+    assert clarkwei_proxy.tool_call_arguments(None) == "{}"

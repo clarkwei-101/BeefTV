@@ -39,7 +39,7 @@ export function CanvasFocusModeBar({ versionsOpen, onToggleVersions, syncStatus,
                     <button
                         type="button"
                         onClick={onExit}
-                        className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
+                        className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 "
                         style={{ color: theme.node.text }}
                         aria-label="退出专注模式"
                     >
@@ -48,7 +48,7 @@ export function CanvasFocusModeBar({ versionsOpen, onToggleVersions, syncStatus,
                 </Tooltip>
                 {syncStatus}
                 <Tooltip title="已保存版本与本机草稿">
-                    <button type="button" onClick={onToggleVersions} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10" style={{ color: theme.node.text, background: versionsOpen ? theme.toolbar.itemHover : undefined }} aria-label="版本记录" aria-pressed={versionsOpen}>
+                    <button type="button" onClick={onToggleVersions} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 " style={{ color: theme.node.text, background: versionsOpen ? theme.toolbar.itemHover : undefined }} aria-label="版本记录" aria-pressed={versionsOpen}>
                         <History className="size-4" />
                     </button>
                 </Tooltip>
@@ -57,7 +57,7 @@ export function CanvasFocusModeBar({ versionsOpen, onToggleVersions, syncStatus,
                     <button
                         type="button"
                         onClick={onToggleDock}
-                        className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
+                        className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 "
                         style={{ color: theme.node.text, background: dockRevealed ? theme.toolbar.itemHover : undefined }}
                         aria-label="工具"
                         aria-pressed={dockRevealed}
@@ -66,21 +66,21 @@ export function CanvasFocusModeBar({ versionsOpen, onToggleVersions, syncStatus,
                     </button>
                 </Tooltip>
                 <Tooltip title="缩小">
-                    <button type="button" onClick={onZoomOut} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10" style={{ color: theme.node.text }} aria-label="缩小">
+                    <button type="button" onClick={onZoomOut} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 " style={{ color: theme.node.text }} aria-label="缩小">
                         <ZoomOut className="size-4" />
                     </button>
                 </Tooltip>
                 <button
                     type="button"
                     onClick={onFit}
-                    className="grid h-8 min-w-14 place-items-center rounded-full px-2 text-xs font-medium tabular-nums transition hover:bg-black/5 dark:hover:bg-white/10"
+                    className="grid h-8 min-w-14 place-items-center rounded-full px-2 text-xs font-medium tabular-nums transition hover:bg-black/5 "
                     style={{ color: theme.node.text }}
                     title="适应画布"
                 >
                     {Math.round(zoomPercent * 100)}%
                 </button>
                 <Tooltip title="放大">
-                    <button type="button" onClick={onZoomIn} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10" style={{ color: theme.node.text }} aria-label="放大">
+                    <button type="button" onClick={onZoomIn} className="grid size-8 place-items-center rounded-full transition hover:bg-black/5 " style={{ color: theme.node.text }} aria-label="放大">
                         <ZoomIn className="size-4" />
                     </button>
                 </Tooltip>

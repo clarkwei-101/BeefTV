@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe every backend path the BeefTV web client actually calls.
+"""Probe every backend path the clarkweiTV web client actually calls.
 
 The frontend route table is the contract we care about: if the UI calls
 `GET /api/ai/models` and the backend answers 404, that button is dead on
@@ -15,7 +15,7 @@ import urllib.request
 
 import os
 
-BASE = os.environ.get("BEEFTV_BACKEND_BASE", "http://127.0.0.1:8081").rstrip("/") + "/api"
+BASE = os.environ.get("CLARKWEITV_BACKEND_BASE", "http://127.0.0.1:8081").rstrip("/") + "/api"
 
 # (method, path) pairs taken from web/src/services/api/*.ts
 CALLS = [

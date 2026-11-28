@@ -247,14 +247,14 @@
     opacity: .55;
 }
 
-html:not(.dark) .app-user-overlays .creation-control-popover.ant-popover,
-html:not(.dark) .app-user-overlays .creation-control-popover .ant-popover-container,
-html:not(.dark) .app-user-overlays .creation-control-popover .ant-popover-inner,
-html:not(.dark) .app-user-overlays .creation-control-popover-surface,
-html:not(.dark) .app-product-overlays .creation-control-popover.ant-popover,
-html:not(.dark) .app-product-overlays .creation-control-popover .ant-popover-container,
-html:not(.dark) .app-product-overlays .creation-control-popover .ant-popover-inner,
-html:not(.dark) .app-product-overlays .creation-control-popover-surface {
+.app-user-overlays .creation-control-popover.ant-popover,
+.app-user-overlays .creation-control-popover .ant-popover-container,
+.app-user-overlays .creation-control-popover .ant-popover-inner,
+.app-user-overlays .creation-control-popover-surface,
+.app-product-overlays .creation-control-popover.ant-popover,
+.app-product-overlays .creation-control-popover .ant-popover-container,
+.app-product-overlays .creation-control-popover .ant-popover-inner,
+.app-product-overlays .creation-control-popover-surface {
     box-shadow: 0 16px 40px rgba(25, 25, 30, .12) !important;
 }
 

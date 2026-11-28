@@ -95,7 +95,7 @@ func TestDiscoverIgnoresGarbageAndEmptyBaseURL(t *testing.T) {
 }
 
 func TestDefaultDataDirHonorsOverrides(t *testing.T) {
-	t.Setenv("BEEFTV_DATA_DIR", "")
+	t.Setenv("CLARKWEITV_DATA_DIR", "")
 	t.Setenv("CANVAS_DESKTOP_DATA_DIR", filepath.Join("tmp", "desktop-data"))
 	got, err := DefaultDataDir()
 	if err != nil {
@@ -105,13 +105,13 @@ func TestDefaultDataDirHonorsOverrides(t *testing.T) {
 		t.Fatalf("应使用桌面数据目录覆盖，得到 %q", got)
 	}
 	// CLI 侧的显式指定优先级更高：用来连非默认目录的工作区。
-	t.Setenv("BEEFTV_DATA_DIR", filepath.Join("tmp", "cli-data"))
+	t.Setenv("CLARKWEITV_DATA_DIR", filepath.Join("tmp", "cli-data"))
 	got, err = DefaultDataDir()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != filepath.Join("tmp", "cli-data") {
-		t.Fatalf("BEEFTV_DATA_DIR 应优先，得到 %q", got)
+		t.Fatalf("CLARKWEITV_DATA_DIR 应优先，得到 %q", got)
 	}
 }
 

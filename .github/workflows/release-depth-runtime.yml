@@ -23,8 +23,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BEEFTV_UPDATER_PRIVATE_KEY: ${{ secrets.BEEFTV_UPDATER_PRIVATE_KEY }}
-      BEEFTV_UPDATER_PUBLIC_KEY: ${{ vars.BEEFTV_UPDATER_PUBLIC_KEY }}
+      CLARKWEITV_UPDATER_PRIVATE_KEY: ${{ secrets.CLARKWEITV_UPDATER_PRIVATE_KEY }}
+      CLARKWEITV_UPDATER_PUBLIC_KEY: ${{ vars.CLARKWEITV_UPDATER_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Require official main and unused runtime tag
@@ -60,9 +60,9 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/notes.md" <<'EOF'
-          Windows x64 optional depth-video runtime for BeefTV v1.6.12 and later.
+          Windows x64 optional depth-video runtime for clarkweiTV v1.6.12 and later.
 
-          CPU inference has been tested on a Windows AMD machine with 2-second and 15-second clips. CUDA packages pass build and relocation checks; real NVIDIA GPU inference is a community testing preview. CUDA device failures fall back to CPU once. CPU processing can be slow and memory intensive. Please include GPU, driver version, BeefTV version and task diagnostics when reporting issues.
+          CPU inference has been tested on a Windows AMD machine with 2-second and 15-second clips. CUDA packages pass build and relocation checks; real NVIDIA GPU inference is a community testing preview. CUDA device failures fall back to CPU once. CPU processing can be slow and memory intensive. Please include GPU, driver version, clarkweiTV version and task diagnostics when reporting issues.
 
           Packages and the Small model are downloaded on first use. The signed manifest verifies every archive and CUDA part. These are optional components, not desktop installers.
           EOF

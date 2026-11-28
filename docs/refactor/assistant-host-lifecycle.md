@@ -8,15 +8,15 @@
 - 中立合同：`backend/internal/assistant` 持有 Provider / UnavailableError / reason / Fingerprint。`app` 用类型别名保留既有调用方名称；渠道选择算法仍在 `app.Service.ResolveAssistantProvider`，经函数注入运行时。
 - handler：`agent_host_lifecycle.go` 变为路由适配；`RuntimeDependencies.AssistantHost` 在路由注册时注入同一实例；`agent_proxy.go` 只通过本 Host 的自有端点探测与转发。缺失 Host 时明确返回 `host_unreachable`，不得在请求里 `New` 一个随后被丢掉的监督器。
 - bootstrap：`Runtime` 持有 `*assistantruntime.Host`，桌面 `Start` 拉起、`Close` 回收。父运行时是唯一的 `Close` 所有者。
-- 宿主进程：`agent-host/server.mjs` 只接受监督器注入的 `BEEFTV_AGENT_PORT` 或 `BEEFTV_AGENT_LISTEN_FD`，不再默认 `:18500`。实例 nonce 由 health 校验；公开字段只回 `instance` 证明。
+- 宿主进程：`agent-host/server.mjs` 只接受监督器注入的 `CLARKWEITV_AGENT_PORT` 或 `CLARKWEITV_AGENT_LISTEN_FD`，不再默认 `:18500`。实例 nonce 由 health 校验；公开字段只回 `instance` 证明。
 
 ## 监督器所有权
 
 - 每个 Host 绑定 `127.0.0.1:0`，生成随机实例 nonce，把监听 FD（Unix）或端口（其他平台）钉进子进程环境。
 - 端点只在 `/health` 证明 `instance == sha256(nonce)[:8] hex` 之后才暴露。新构造的 Host 不能认领旧端口上任何健康监听器。
 - 父进程持有生命周期管道写端；后端 SIGKILL / `Stop` 关闭该管道后，子进程 stdin EOF 并有界退出。
-- 生产路径不读取 `BEEFTV_AGENT_HOST_URL` 或继承的 `BEEFTV_AGENT_PORT` 作为运行时权威。测试可调用 `Host.TestingUseOwnedEndpoint`。
-- 子进程不注入 `BEEFTV_OWNER_TOKEN`。继承的宿主凭据、供应商变量与 OPENAI/Anthropic 等环境密钥在权威注入前被过滤；空白权威值会清掉继承值。PATH 保留。
+- 生产路径不读取 `CLARKWEITV_AGENT_HOST_URL` 或继承的 `CLARKWEITV_AGENT_PORT` 作为运行时权威。测试可调用 `Host.TestingUseOwnedEndpoint`。
+- 子进程不注入 `CLARKWEITV_OWNER_TOKEN`。继承的宿主凭据、供应商变量与 OPENAI/Anthropic 等环境密钥在权威注入前被过滤；空白权威值会清掉继承值。PATH 保留。
 - `/assistant/status` 在供应商指纹变化且子进程忙碌时返回 `host_busy`，模型 id 取正在跑的 health.Model，不得把旧模型标成新模型已就绪。
 - `/assistant/status` 探测超时或失败不是空闲证据：仍在跑的子进程必须保留。显式 `POST /assistant/host/restart` 才是用户重启。
 - `/assistant/cancel` 需要写权限，并在转发前解析 `canvasId`、校验画布归属。只读客户端不能中止。

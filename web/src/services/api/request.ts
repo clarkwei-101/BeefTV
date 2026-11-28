@@ -2,8 +2,22 @@ import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 import { assertUserScope, isUserScopeAbandonedError, type CapturedUserScope } from "@/lib/user-scope-guard";
 import { readAuthToken } from "@/services/api/auth-token";
+import { readAccessToken } from "@/services/api/access-token";
+import { getBackendUrl } from "@/lib/api-config";
 
 export type ApiParams = Record<string, string | string[] | number | number[] | undefined>;
+
+/**
+ * 部署级访问令牌的请求头名，必须与后端 handler.AccessTokenHeader 一致。
+ * 后端按 头 -> 查询参数 -> cookie 的顺序取令牌，cookie 只在 GET/HEAD 生效。
+ */
+export const ACCESS_TOKEN_HEADER = "X-Clarkwei-Access-Token";
+
+/**
+ * 改名窗口期仍在流通的旧头名。后端同时接受两个名字，前端也两个都发：
+ * 这样旧后端与新后端都能认出令牌，不会因为单向改名漂移而全量 401。
+ */
+export const ACCESS_TOKEN_HEADER_ALIAS = "X-Beeftv-Access-Token";
 
 export type BackendEnvelope<T> = {
     code: number;
@@ -38,7 +52,9 @@ export class ApiError extends Error {
 }
 
 // 所有后端 JSON 请求共用同一实例，避免认证、Base URL 和错误语义在模块间漂移。
-export let apiBaseURL = import.meta.env.VITE_CANVAS_BACKEND_URL || "/api";
+// 后端地址的解析规则见 lib/api-config.ts：构建期 VITE_API_BASE_URL 优先，
+// 其次是地址栏上的 ?backend=（隧道地址轮换时不必重新构建），最后是同源 /api。
+export let apiBaseURL = getBackendUrl();
 // 本地预览和桌面模式都必须在后端暂不可用时尽快降级到本地工作区；
 // 没有超时会让启动水合一直停留在 loading，Playwright 和用户都看不到页面。
 export const apiClient = axios.create({ baseURL: apiBaseURL, withCredentials: true, timeout: 4_000 });
@@ -47,8 +63,8 @@ export function configureApiRuntime(baseURL: string, launchToken: string, uiBoot
     apiBaseURL = baseURL;
     apiClient.defaults.baseURL = baseURL;
     apiClient.defaults.headers.common["X-Desktop-Token"] = launchToken;
-    if (uiBootstrapToken) apiClient.defaults.headers.common["X-Beeftv-UI-Bootstrap"] = uiBootstrapToken;
-    else delete apiClient.defaults.headers.common["X-Beeftv-UI-Bootstrap"];
+    if (uiBootstrapToken) apiClient.defaults.headers.common["X-Clarkwei-UI-Bootstrap"] = uiBootstrapToken;
+    else delete apiClient.defaults.headers.common["X-Clarkwei-UI-Bootstrap"];
 }
 
 /**
@@ -147,6 +163,20 @@ apiClient.interceptors.request.use((config) => {
     } catch {
         // 读取不到 token 时跳过：请求以匿名身份发出，由后端返回 401。
     }
+    // 部署级访问令牌（公网形态的入口边界）。账号系统已退役，登录态不再由
+    // session token 表达，但公网实例仍可能配置了 CANVAS_ACCESS_TOKEN；
+    // 令牌缺失时写操作会拿到 401「缺少或无效的访问令牌」。
+    try {
+        const accessToken = readAccessToken();
+        if (accessToken) {
+            config.headers = config.headers ?? {};
+            const headers = config.headers as Record<string, string>;
+            if (!headers[ACCESS_TOKEN_HEADER]) headers[ACCESS_TOKEN_HEADER] = accessToken;
+            if (!headers[ACCESS_TOKEN_HEADER_ALIAS]) headers[ACCESS_TOKEN_HEADER_ALIAS] = accessToken;
+        }
+    } catch {
+        // 同上：读不到令牌不阻断请求。
+    }
     return config;
 });
 
@@ -161,7 +191,7 @@ apiClient.interceptors.response.use(
         if (error?.response?.status === 401 && !authExpiredNotified) {
             authExpiredNotified = true;
             try {
-                window.dispatchEvent(new CustomEvent("beeftv:auth-expired"));
+                window.dispatchEvent(new CustomEvent("clarkweitv:auth-expired"));
             } catch {
                 // 忽略：非浏览器环境无 window。
             }

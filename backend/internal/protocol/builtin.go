@@ -1040,7 +1040,24 @@ func compactMap(body map[string]any) map[string]any {
 	}
 	return result
 }
-func mediaValue(media MediaReference) string { return defaultValue(media.URL, media.DataURL) }
+// mediaValue picks the reference address that is actually usable upstream.
+//
+// A reference hydrated from a local resource keeps the backend-relative path
+// it was submitted with ("/api/resources/<id>/file"). That path means nothing
+// to the upstream model API, so it must never win over the inlined data URL —
+// otherwise the upstream receives a path it cannot fetch and silently drops the
+// reference (the user sees "the model ignored my reference image").
+//
+// Order: absolute URL > data URL > nothing. A backend-relative path is
+// dropped rather than forwarded, because forwarding it is guaranteed to be
+// unusable while dropping it makes the missing reference visible upstream.
+func mediaValue(media MediaReference) string {
+	url := strings.TrimSpace(media.URL)
+	if strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://") {
+		return url
+	}
+	return strings.TrimSpace(media.DataURL)
+}
 func mediaRole(media MediaReference, fallback string) string {
 	return defaultValue(strings.TrimSpace(media.Role), fallback)
 }

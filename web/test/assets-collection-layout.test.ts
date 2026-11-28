@@ -57,7 +57,7 @@ describe("project card actions", () => {
         expect(canvasCard).toContain("<LibraryCardShell");
         expect(canvasCard).toContain('label: "创建副本"');
         expect(canvasCard).toContain('label: "修改封面"');
-        expect(canvasCard).toContain("beeftv-project-cover:");
+        expect(canvasCard).toContain("clarkweitv-project-cover:");
         expect(canvasCard).toContain('toDataURL("image/jpeg", 0.84)');
         expect(canvasCard).toContain("onDuplicate");
         expect(canvasCard).not.toContain("summarizePreviewNodeTypes");
@@ -106,10 +106,10 @@ describe("project card actions", () => {
         expect(styles).toContain("height: calc(var(--recycle-card-height) * 2 + var(--recycle-row-gap))");
         expect(styles).toContain(".recycle-delete-confirm-backdrop { position: absolute; inset: 0;");
         expect(styles).toContain(".recycle-delete-confirm { width: min(360px, calc(100% - 40px));");
-        expect(styles).toContain(".recycle-bin-header h2 { margin: 0; color: #f5f5f5; font-size: 22px;");
-        expect(styles).toContain(".recycle-bin-select-all { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,.78); font-size: 14px;");
-        expect(styles).toContain(".recycle-bin-selected-count { margin-left: 4px; color: rgba(255,255,255,.42); font-size: 12px;");
-        expect(styles).toContain(".recycle-bin-card.is-selected { border-color: rgba(255,255,255,.58);");
+        expect(styles).toContain(".recycle-bin-header h2 { margin: 0; color: #1f2937; font-size: 22px;");
+        expect(styles).toContain(".recycle-bin-select-all { display: flex; align-items: center; gap: 8px; color: #1f2937; font-size: 14px;");
+        expect(styles).toContain(".recycle-bin-selected-count { margin-left: 4px; color: #6b7280; font-size: 12px;");
+        expect(styles).toContain(".recycle-bin-card.is-selected { border-color: #2563eb;");
         expect(styles).toContain("appearance: none;");
         expect(styles).toContain(".recycle-bin-checkbox input:checked, .recycle-bin-select-all input:checked");
         expect(styles).toContain(".recycle-bin-footer .ant-btn { height: 36px; min-width: 104px;");

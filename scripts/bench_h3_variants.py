@@ -10,7 +10,7 @@ poll loop, and every variant gets a warmup render first, because H3 loads
 Rejected outright rather than measured:
   * EasyCache -- corrupts the H3 audio branch while video SSIM stays ~0.95,
     so the damage is invisible in review. The proxy refuses it unless
-    BEEFTV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1.
+    CLARKWEITV_H3_EASYCACHE_ALLOW_AUDIO_LOSS=1.
   * Wan 2.1 -- no weights on this host (models/wan_i2v is empty); the proxy
     aliases wan requests to H3, so there is nothing to accelerate.
 
@@ -80,19 +80,19 @@ def has_checkpoint(name):
 def build_graph(prompt, seed, unet, compile_=False):
     """Rebuild through the proxy so the tested graph is the shipped graph."""
     import importlib.util
-    os_env = {"BEEFTV_H3_TORCH_COMPILE": "1"} if compile_ else {}
+    os_env = {"CLARKWEITV_H3_TORCH_COMPILE": "1"} if compile_ else {}
     for k, v in os_env.items():
         import os
         os.environ[k] = v
     import os
-    os.environ["BEEFTV_H3_UNET"] = unet
-    spec = importlib.util.spec_from_file_location("bp", HERE.parent / "beeftv_proxy.py")
+    os.environ["CLARKWEITV_H3_UNET"] = unet
+    spec = importlib.util.spec_from_file_location("bp", HERE.parent / "clarkwei_proxy.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     g = m.build_minimax_h3_workflow(prompt)
     for k in os_env:
         os.environ.pop(k, None)
-    os.environ.pop("BEEFTV_H3_UNET", None)
+    os.environ.pop("CLARKWEITV_H3_UNET", None)
     g["7"]["inputs"]["prompt"] = prompt
     g["8"]["inputs"]["value"] = seed
     return g

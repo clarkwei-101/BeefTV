@@ -128,3 +128,31 @@ func TestUnknownAcceptedRouteIsNotResubmittedAfterLeaseExpiry(t *testing.T) {
 		t.Fatal("classification helper must not call unknown accepted work resubmittable")
 	}
 }
+
+// A local deployment must not inherit DefaultRuntimePolicy's 8-minute image
+// timeout. The worker used to read the policy through a Service literal that
+// dropped the runtime mode, so a local instance silently fell back to the
+// hosted default. On a shared GPU that made an image task queued behind a
+// long video render die at exactly 480 s with "context deadline exceeded".
+func TestLocalExecutionTimeoutUsesSelfUsePolicy(t *testing.T) {
+	s, _ := retiredAgentProductService(t)
+	policy := appTaskPolicy{service: s}
+
+	local, err := policy.ExecutionTimeout(context.Background(), "canvas_image")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if local <= 8*time.Minute {
+		t.Fatalf("local image timeout = %s, want longer than the hosted 8-minute default", local)
+	}
+
+	hosted := &Service{repo: s.repo, dataDir: s.dataDir, mode: serviceModeHosted}
+	hostedPolicy := appTaskPolicy{service: hosted}
+	hostedTimeout, err := hostedPolicy.ExecutionTimeout(context.Background(), "canvas_image")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hostedTimeout != 8*time.Minute {
+		t.Fatalf("hosted image timeout = %s, want the persisted 8-minute policy", hostedTimeout)
+	}
+}

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# ─── BeefTV Public Deployment (entry point) ───────────────────────────────────
-# 公网形态只有一个实现：deploy/scripts/beeftv-public-watchdog.sh（常驻）。
+# ─── clarkweiTV Public Deployment (entry point) ───────────────────────────────────
+# 公网形态只有一个实现：deploy/scripts/clarkwei-public-watchdog.sh（常驻）。
 # 本脚本是它的入口，负责：
 #   1. 把 watchdog 同步到 ~/.local/bin/（launchd 常驻脚本不能放 ~/Desktop，TCC 会拦）
-#   2. 发布前端构建产物到 ~/.local/share/beeftv/web（watchdog 自己读不到仓库）
+#   2. 发布前端构建产物到 ~/.local/share/clarkwei/web（watchdog 自己读不到仓库）
 #   3. 启停 launchd 常驻实例，并打印当前公网地址
 #
 # 端口约定（与 watchdog 一致，不要和本地形态的 start.sh 混用）：
@@ -19,15 +19,20 @@
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-RUNTIME_DIR="${BEEFTV_PUBLIC_RUNTIME_DIR:-$HOME/.local/share/beeftv}"
-WATCHDOG_REPO="$REPO_DIR/deploy/scripts/beeftv-public-watchdog.sh"
-WATCHDOG_BIN="$HOME/.local/bin/beeftv-public-watchdog.sh"
-LAUNCH_AGENT="com.beeftv.public-watchdog"
+RUNTIME_DIR="${CLARKWEITV_PUBLIC_RUNTIME_DIR:-${BEEFTV_PUBLIC_RUNTIME_DIR:-$HOME/.local/share/clarkwei}}"
+WATCHDOG_REPO="$REPO_DIR/deploy/scripts/clarkwei-public-watchdog.sh"
+WATCHDOG_BIN="$HOME/.local/bin/clarkwei-public-watchdog.sh"
+LAUNCH_AGENT="com.clarkwei.public-watchdog"
+# 品牌改名把 launchd label 从 com.beeftv.* 换成了 com.clarkwei.*。旧 label 的
+# 实例还在跑，它会和新实例抢端口（后端 18080 / Web 13001 / 代理 8198），
+# 表现是"改了没生效"或隧道地址反复变。启动前必须先把旧 label 卸掉。
+LEGACY_LAUNCH_AGENTS="com.beeftv.public-watchdog com.beeftv.ngrok-watchdog"
+LEGACY_WATCHDOG_BIN="$HOME/.local/bin/beeftv-public-watchdog.sh"
 PLIST="$HOME/Library/LaunchAgents/$LAUNCH_AGENT.plist"
-URL_FILE="/tmp/beeftv_public_url"
-BACKEND_PORT="${BEEFTV_BACKEND_PORT:-18080}"
-WEB_PORT="${BEEFTV_WEB_PORT:-13001}"
-PROXY_PORT="${BEEFTV_PROXY_PORT:-8198}"
+URL_FILE="/tmp/clarkweitv_public_url"
+BACKEND_PORT="${CLARKWEITV_BACKEND_PORT:-${BEEFTV_BACKEND_PORT:-18080}}"
+WEB_PORT="${CLARKWEITV_WEB_PORT:-${BEEFTV_WEB_PORT:-13001}}"
+PROXY_PORT="${CLARKWEITV_PROXY_PORT:-${BEEFTV_PROXY_PORT:-8198}}"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
 log_info()  { echo -e "${GREEN}[INFO]${NC}  $1"; }
@@ -59,6 +64,13 @@ publish_web() {
 }
 
 ensure_launch_agent() {
+    # 旧 label 的 watchdog 必须先卸掉，否则它和新实例抢同一批端口。
+    for legacy in $LEGACY_LAUNCH_AGENTS; do
+        if launchctl print "gui/$(id -u)/$legacy" >/dev/null 2>&1; then
+            launchctl bootout "gui/$(id -u)/$legacy" 2>/dev/null || true
+            log_info "已卸载旧 watchdog $legacy（品牌改名后的 label 变更）"
+        fi
+    done
     mkdir -p "$(dirname "$PLIST")"
     if [ ! -f "$PLIST" ]; then
         cat >"$PLIST" <<PLIST_EOF
@@ -72,8 +84,8 @@ ensure_launch_agent() {
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>30</integer>
   <key>ProcessType</key><string>Background</string>
-  <key>StandardOutPath</key><string>/tmp/beeftv-watchdog.log</string>
-  <key>StandardErrorPath</key><string>/tmp/beeftv-watchdog.log</string>
+  <key>StandardOutPath</key><string>/tmp/clarkwei-watchdog.log</string>
+  <key>StandardErrorPath</key><string>/tmp/clarkwei-watchdog.log</string>
 </dict>
 </plist>
 PLIST_EOF
@@ -100,13 +112,19 @@ case "${1:-start}" in
         if [ -s "$URL_FILE" ]; then
             log_info "公网地址：$(cat "$URL_FILE")"
         else
-            log_warn "公网地址还没写进 $URL_FILE，看 /tmp/beeftv-watchdog.log"
+            log_warn "公网地址还没写进 $URL_FILE，看 /tmp/clarkwei-watchdog.log"
         fi
         ;;
     stop)
         launchctl bootout "gui/$(id -u)/$LAUNCH_AGENT" 2>/dev/null || true
+        for legacy in $LEGACY_LAUNCH_AGENTS; do
+            launchctl bootout "gui/$(id -u)/$legacy" 2>/dev/null || true
+        done
         pkill -f "$WATCHDOG_BIN" 2>/dev/null || true
+        pkill -f "$LEGACY_WATCHDOG_BIN" 2>/dev/null || true
+        pkill -f "/tmp/clarkwei-server" 2>/dev/null || true
         pkill -f "/tmp/beeftv-server" 2>/dev/null || true
+        pkill -f "clarkwei_proxy.py" 2>/dev/null || true
         pkill -f "beeftv_proxy.py" 2>/dev/null || true
         pkill -f "cloudflared.*127.0.0.1:$WEB_PORT" 2>/dev/null || true
         log_info "已停止 watchdog 与三个服务"

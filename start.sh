@@ -1,16 +1,17 @@
 #!/bin/bash
-# BeeFTV Web Edition - Start Script
-# Connects MiniMax H3 + Wan 2.1 on DGX Spark through BeefTV web interface
+# clarkweiTV Web Edition - Start Script
+# Connects MiniMax H3 + Wan 2.1 on DGX Spark through clarkweiTV web interface
 
 set -e
 cd "$(dirname "$0")"
+REPO_DIR="$(pwd)"
 
-BACKEND_DATA="${BEEFTV_DATA:-./backend/data}"
-BACKEND_PORT="${BEEFTV_BACKEND_PORT:-8080}"
-WEB_PORT="${BEEFTV_WEB_PORT:-3000}"
-PROXY_PORT="${BEEFTV_PROXY_PORT:-8198}"
-PYTHON_BIN="${BEEFTV_PYTHON:-./.venv/bin/python3}"
-SERVER_BIN="/tmp/beeftv-server"
+BACKEND_DATA="${CLARKWEITV_DATA:-./backend/data}"
+BACKEND_PORT="${CLARKWEITV_BACKEND_PORT:-8080}"
+WEB_PORT="${CLARKWEITV_WEB_PORT:-3000}"
+PROXY_PORT="${CLARKWEITV_PROXY_PORT:-8198}"
+PYTHON_BIN="${CLARKWEITV_PYTHON:-./.venv/bin/python3}"
+SERVER_BIN="/tmp/clarkwei-server"
 
 # Colors
 RED='\033[0;31m'
@@ -33,9 +34,9 @@ check_port() {
 # Stop all services
 stop() {
     log_info "Stopping services..."
-    pkill -f "beeftv-server" 2>/dev/null || true
-    pkill -f "beeftv_proxy.py" 2>/dev/null || true
-    pkill -f "vite.*beeftv" 2>/dev/null || true
+    pkill -f "clarkwei-server" 2>/dev/null || true
+    pkill -f "clarkwei_proxy.py" 2>/dev/null || true
+    pkill -f "vite.*clarkwei" 2>/dev/null || true
     log_info "All services stopped."
 }
 
@@ -51,14 +52,19 @@ start_backend() {
     cd ..
     
     log_info "Starting Go backend on :$BACKEND_PORT..."
+    # CORS 白名单必须包含 Vercel 前端域名：公网形态的请求从
+    # https://beeftv-web.vercel.app 发出，Vercel 的 rewrite 把原始 Origin
+    # 头原样带给后端。后端的白名单里没有这个域名时，所有带 Origin 的请求
+    # 都会返回 403「不允许的跨域来源」—— 表现为页面能打开但所有 API 全挂。
+    # 隧道地址本身不需要进白名单（服务端到服务端，不带 Origin）。
     CANVAS_BACKEND_DATA_DIR="$BACKEND_DATA" \
     CANVAS_DATABASE_DRIVER=sqlite \
-    CANVAS_CORS_ORIGINS="http://localhost:$WEB_PORT" \
+    CANVAS_CORS_ORIGINS="http://localhost:$WEB_PORT,http://127.0.0.1:$WEB_PORT,${CLARKWEITV_EXTRA_CORS_ORIGINS:-https://beeftv-web.vercel.app,https://beeftv-web-clarkwei-101s-projects.vercel.app}" \
     CANVAS_REGISTRATION_ENABLED=true \
     CANVAS_ALLOW_PRIVATE_UPSTREAMS=false \
     CANVAS_ALLOWED_PRIVATE_UPSTREAM_HOSTS="127.0.0.1,localhost,192.168.1.193" \
     CANVAS_BACKEND_ADDR=":$BACKEND_PORT" \
-    BEEFTV_PROXY_TOKEN="$BEEFTV_PROXY_TOKEN" \
+    CLARKWEITV_PROXY_TOKEN="$CLARKWEITV_PROXY_TOKEN" \
     "$SERVER_BIN" &
     
     # Wait for backend to be ready
@@ -84,14 +90,14 @@ log_info "Starting ComfyUI proxy on :$PROXY_PORT..."
 # macOS IPv4-only by default — the `::` dual-stack listener can refuse IPv4
 # connections (curl http://127.0.0.1:8198/health → Connection refused) when
 # the asyncio task pool is saturated. Force IPv4 unless the caller overrides.
-LISTEN_HOST="${BEEFTV_PROXY_LISTEN:-0.0.0.0}"
-if [ -n "$BEEFTV_PROXY_TOKEN" ]; then
-    BEEFTV_PROXY_TOKEN="$BEEFTV_PROXY_TOKEN" \
-        BEEFTV_PROXY_LISTEN="$LISTEN_HOST" \
-        "$PYTHON_BIN" beeftv_proxy.py &
+LISTEN_HOST="${CLARKWEITV_PROXY_LISTEN:-0.0.0.0}"
+if [ -n "$CLARKWEITV_PROXY_TOKEN" ]; then
+    CLARKWEITV_PROXY_TOKEN="$CLARKWEITV_PROXY_TOKEN" \
+        CLARKWEITV_PROXY_LISTEN="$LISTEN_HOST" \
+        "$PYTHON_BIN" clarkwei_proxy.py &
 else
-    BEEFTV_PROXY_LISTEN="$LISTEN_HOST" \
-        "$PYTHON_BIN" beeftv_proxy.py &
+    CLARKWEITV_PROXY_LISTEN="$LISTEN_HOST" \
+        "$PYTHON_BIN" clarkwei_proxy.py &
 fi
     
     # Wait for proxy
@@ -132,119 +138,31 @@ start_web() {
 
 # Configure channels
 #
-# 通道矩阵（DS4 已移除，Ollama qwen3:8b 接管全部文本）：
-#   mac-ollama-local → 文本 qwen3:8b（Ollama 本机 11434，经代理）
-#   dgx-flux-local   → 图片 flux-schnell（DGX ComfyUI，经代理）
-#   dgx-sdxl-local   → 图片 sdxl（DGX ComfyUI，经代理）
-#   minimax-h3-local → 视频 minimax-h3（DGX ComfyUI，经代理）
-#   mac-piper-local  → 音频 piper-tts（本机 Piper，经代理）
+# 通道矩阵由数据目录里的 local-model-config.json 快照决定，不是数据库，也不是
+# 这里内联的一份 JSON。原因是本地模式下 model_channels / channel_models 两张表
+# 是空的，模型清单的唯一真源是数据目录的快照文件，后端每次请求重新读它。
 #
-# 两个容易踩的坑：
-#   1. 代理只监听 IPv4，Go 解析 localhost 优先 ::1 —— baseUrl 必须写 127.0.0.1，
-#      否则每个本地生成都会死在 "dial tcp [::1]:8198: connection refused"。
-#   2. PUT /workspace/model-config 是写路径，server profile 下必须带登录 token；
-#      少了它整段配置会被静默跳过（curl -sf 收到 401 直接返回非零）。
-ensure_admin_session() {
-    local user="${BEEFTV_ADMIN_USER:-admin}"
-    local pass="${BEEFTV_ADMIN_PASS:-}"
-    if [ -z "$pass" ]; then
-        log_warn "BEEFTV_ADMIN_PASS 未设置 — 跳过通道配置（写路径需要登录会话）"
-        return 1
-    fi
-    local resp
-    resp=$(curl -sf -X POST "http://127.0.0.1:$BACKEND_PORT/api/auth/register" \
-        -H "Content-Type: application/json" \
-        -d "{\"username\":\"$user\",\"password\":\"$pass\"}" 2>/dev/null) || \
-    resp=$(curl -sf -X POST "http://127.0.0.1:$BACKEND_PORT/api/auth/login" \
-        -H "Content-Type: application/json" \
-        -d "{\"username\":\"$user\",\"password\":\"$pass\"}" 2>/dev/null) || {
-        log_warn "管理员注册/登录失败"
-        return 1
-    }
-    ADMIN_TOKEN="$(echo "$resp" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["token"])' 2>/dev/null)"
-    [ -n "$ADMIN_TOKEN" ] || { log_warn "无法解析管理员 token"; return 1; }
-    return 0
-}
-
+# 这里曾经内联一份 5 个模型的 JSON 直接 PUT /api/workspace/model-config。那是
+# 一次盲写：一旦执行，代理侧 `/v1/models` 的 36 个模型清单会被打回 5 个，
+# 用户挑不到 FLUX.2 Dev / H3 ref2v / AISHELL 音色等条目。现在改成调用
+# scripts/heal-model-links.sh —— 它只在快照确实不完整时（缺 logicalModelId、
+# 默认选择为空、能力列表为空）才按代理清单重建，并且先落一份带时间戳的备份。
+#
+# 诊断信息全部写 stderr，任何失败都不阻断启动流程。
 configure_channels() {
-    log_info "配置本地模型通道..."
-    # set -e 下函数返回非零会直接中断启动脚本，所以失败只告警不退出。
-    ensure_admin_session || { log_warn "没有管理员会话，跳过通道配置（其余服务照常启动）"; return 0; }
-    [ -z "$BEEFTV_PROXY_TOKEN" ] && { log_warn "BEEFTV_PROXY_TOKEN 为空 — 代理将不校验凭据"; }
-    local proxy="http://127.0.0.1:$PROXY_PORT"
-    curl -sf -X PUT "http://127.0.0.1:$BACKEND_PORT/api/workspace/model-config" \
-        -H "Content-Type: application/json" \
-        -H "Authorization: Bearer $ADMIN_TOKEN" \
-        -d '{
-            "config": {
-                "model": "mac-ollama-local::qwen3:8b",
-                "models": [
-                    "mac-ollama-local::qwen3:8b",
-                    "dgx-flux-local::flux-schnell",
-                    "dgx-sdxl-local::sdxl",
-                    "minimax-h3-local::minimax-h3",
-                    "mac-piper-local::piper-tts"
-                ],
-                "assistantModel": "mac-ollama-local::qwen3:8b",
-                "imageModel": "dgx-flux-local::flux-schnell",
-                "imageModels": ["dgx-flux-local::flux-schnell", "dgx-sdxl-local::sdxl"],
-                "videoModel": "minimax-h3-local::minimax-h3",
-                "audioModel": "mac-piper-local::piper-tts",
-                "audioFormat": "mp3",
-                "channels": [
-                    {
-                        "id": "mac-ollama-local", "name": "Qwen3 8B (Ollama)",
-                        "baseUrl": "'"$proxy"'", "apiKey": "'"$BEEFTV_PROXY_TOKEN"'", "enabled": true,
-                        "scope": "user", "apiFormat": "openai",
-                        "models": ["qwen3:8b"],
-                        "modelProfiles": [{
-                            "model": "qwen3:8b", "displayName": "Qwen3 8B",
-                            "capability": "text", "protocol": "chat-completion"
-                        }]
-                    },
-                    {
-                        "id": "dgx-flux-local", "name": "FLUX.1 Schnell (DGX Spark)",
-                        "baseUrl": "'"$proxy"'", "apiKey": "'"$BEEFTV_PROXY_TOKEN"'", "enabled": true,
-                        "scope": "user", "apiFormat": "openai",
-                        "models": ["flux-schnell"],
-                        "modelProfiles": [{
-                            "model": "flux-schnell", "displayName": "FLUX.1 Schnell",
-                            "capability": "image", "protocol": "openai-image"
-                        }]
-                    },
-                    {
-                        "id": "dgx-sdxl-local", "name": "SDXL Base (DGX Spark)",
-                        "baseUrl": "'"$proxy"'", "apiKey": "'"$BEEFTV_PROXY_TOKEN"'", "enabled": true,
-                        "scope": "user", "apiFormat": "openai",
-                        "models": ["sdxl"],
-                        "modelProfiles": [{
-                            "model": "sdxl", "displayName": "SDXL Base 1.0",
-                            "capability": "image", "protocol": "openai-image"
-                        }]
-                    },
-                    {
-                        "id": "minimax-h3-local", "name": "MiniMax H3 (DGX Spark)",
-                        "baseUrl": "'"$proxy"'", "apiKey": "'"$BEEFTV_PROXY_TOKEN"'", "enabled": true,
-                        "scope": "user", "apiFormat": "openai",
-                        "models": ["minimax-h3"],
-                        "modelProfiles": [{
-                            "model": "minimax-h3", "displayName": "MiniMax H3 T2V",
-                            "capability": "video", "protocol": "newapi-channel-2"
-                        }]
-                    },
-                    {
-                        "id": "mac-piper-local", "name": "Piper TTS (Mac)",
-                        "baseUrl": "'"$proxy"'", "apiKey": "'"$BEEFTV_PROXY_TOKEN"'", "enabled": true,
-                        "scope": "user", "apiFormat": "openai",
-                        "models": ["piper-tts"],
-                        "modelProfiles": [{
-                            "model": "piper-tts", "displayName": "Piper TTS",
-                            "capability": "audio", "protocol": "openai-audio"
-                        }]
-                    }
-                ]
-            }
-        }' > /dev/null && log_info "模型通道已配置" || log_warn "通道配置失败"
+    log_info "检查本地模型通道配置..."
+    local heal="$REPO_DIR/scripts/heal-model-links.sh"
+    if [ ! -x "$heal" ]; then
+        log_warn "找不到 scripts/heal-model-links.sh — 跳过通道完整性检查"
+        return 0
+    fi
+    CLARKWEITV_BACKEND_URL="http://127.0.0.1:$BACKEND_PORT" \
+    CLARKWEITV_PROXY_URL="http://127.0.0.1:$PROXY_PORT" \
+    CLARKWEITV_PROXY_TOKEN="$CLARKWEITV_PROXY_TOKEN" \
+    CANVAS_ACCESS_TOKEN="${CANVAS_ACCESS_TOKEN:-}" \
+    CLARKWEITV_MODEL_CONFIG="${CLARKWEITV_MODEL_CONFIG:-$BACKEND_DATA/local-model-config.json}" \
+        "$heal" 2>&1 | sed 's/^/  /' >&2 || log_warn "通道配置检查未完成（已保留现有配置）"
+    return 0
 }
 
 # Main
@@ -258,7 +176,7 @@ case "${1:-start}" in
         start_web
         echo ""
         log_info "=================================="
-        log_info "BeeFTV Web Edition is ready!"
+        log_info "clarkweiTV Web Edition is ready!"
         log_info "Web UI:  http://localhost:$WEB_PORT"
         log_info "Backend: http://localhost:$BACKEND_PORT"
         log_info "Proxy:   http://localhost:$PROXY_PORT"

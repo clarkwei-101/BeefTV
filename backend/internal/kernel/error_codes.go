@@ -38,6 +38,10 @@ const (
 	ReasonQuotaExceeded           ErrorReason = "quota_exceeded"
 	ReasonRateLimited             ErrorReason = "rate_limited"
 	ReasonUnavailable             ErrorReason = "unavailable"
+	// ReasonUploadTruncated 表示上传报文在传输途中被截断（客户端超时或网络中断）。
+	// 这不是「素材本身有问题」：重传同一份素材可能成功，
+	// 调用方应提示用户重试，而不是让用户去检查素材。
+	ReasonUploadTruncated ErrorReason = "upload_truncated"
 	// ReasonUnsupportedField 表示目标节点类型没有声明这个可编辑字段：
 	// 调用方必须换字段或换节点，而不是重试。
 	ReasonUnsupportedField ErrorReason = "unsupported_field"

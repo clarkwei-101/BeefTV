@@ -38,7 +38,7 @@ func main() {
 	_ = os.Remove(startupErrorPath)
 
 	err = wails.Run(&options.App{
-		Title:  "BeefTV",
+		Title:  "clarkweiTV",
 		Width:  1440,
 		Height: 960,
 		AssetServer: &assetserver.Options{
@@ -66,5 +66,5 @@ func defaultDataDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("定位用户应用数据目录: %w", err)
 	}
-	return filepath.Join(root, "BeefTV"), nil
+	return filepath.Join(root, "clarkweiTV"), nil
 }

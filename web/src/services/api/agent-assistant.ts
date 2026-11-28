@@ -151,7 +151,7 @@ export async function getAgentHostStatus(): Promise<AgentHostStatus> {
 /** UI 会话头由页面内存里的凭据提供；助手的每条路由都走同一套认证。 */
 async function uiSessionConfig() {
     const token = await ensureAgentUiSession();
-    return { headers: { "X-Beeftv-Ui-Session": token } };
+    return { headers: { "X-Clarkwei-Ui-Session": token } };
 }
 
 /** 重新拉起助手运行环境。失败必须抛出，界面才不会把「没启动」显示成「已就绪」。 */
@@ -340,7 +340,7 @@ export async function streamAgentChat(
     if (sessionId) body.sessionId = sessionId;
     const response = await fetch(`${apiBaseURL}/assistant/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Beeftv-Ui-Session": token },
+        headers: { "Content-Type": "application/json", "X-Clarkwei-Ui-Session": token },
         body: JSON.stringify(body),
         signal,
     });
@@ -350,7 +350,7 @@ export async function streamAgentChat(
         try { reason = JSON.parse(text)?.reason || reason; } catch { /* 非 JSON */ }
         if (response.status === 403 && uiSession?.token === token) resetAgentUiSession();
         const message = agentAssistantFailureText(reason);
-        if (response.headers.get("X-Beeftv-Turn-Admission") === "rejected") {
+        if (response.headers.get("X-Clarkwei-Turn-Admission") === "rejected") {
             throw new AgentChatNotAdmittedError(message);
         }
         throw new Error(message);
@@ -444,7 +444,7 @@ export async function cancelAgentChat(canvasId: string): Promise<void> {
     const token = await ensureAgentUiSession();
     const response = await fetch(`${apiBaseURL}/assistant/cancel`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Beeftv-Ui-Session": token },
+        headers: { "Content-Type": "application/json", "X-Clarkwei-Ui-Session": token },
         body: JSON.stringify({ canvasId }),
     });
     const text = await response.text().catch(() => "");

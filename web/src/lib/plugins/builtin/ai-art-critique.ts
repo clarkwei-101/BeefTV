@@ -1,11 +1,12 @@
 import { registerPlugin } from "@/lib/plugins/plugin-registry";
+import { PLUGIN_API_VERSION } from "@/lib/plugins/plugin-types";
 import type { PluginManifest, RegisteredPlugin } from "@/lib/plugins/plugin-types";
 
 import { ART_CRITIQUE_NODE_TYPE, ART_CRITIQUE_PLUGIN_ID, artCritiqueSourceFingerprint, createDefaultArtCritiqueState } from "@/lib/art-critique/contracts";
 import { prepareAnalysisNodeAction } from "../analysis-node-action";
 
 const manifest: PluginManifest = {
-    apiVersion: "beeftv.plugin/v1",
+    apiVersion: PLUGIN_API_VERSION,
     id: ART_CRITIQUE_PLUGIN_ID,
     name: "AI 审美批改",
     version: "0.1.0",

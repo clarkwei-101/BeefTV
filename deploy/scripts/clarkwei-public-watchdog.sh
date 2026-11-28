@@ -1,60 +1,70 @@
 #!/usr/bin/env bash
-# ─── BeefTV Public Keepalive Watchdog ─────────────────────────────────────────
+# ─── clarkweiTV Public Keepalive Watchdog ─────────────────────────────────────────
 # 目标：Quick Tunnel + 后端 + 代理 + Web 常驻，死了自动拉起，URL 轮换自动更新。
 # 不碰 Cloudflare 命名隧道（账号无域名），只守 Quick Tunnel。
 #
 # 用法：
-#   ./deploy/scripts/beeftv-public-watchdog.sh                     # 前台跑（调试）
-#   nohup ./deploy/scripts/beeftv-public-watchdog.sh >> /tmp/beeftv-watchdog.log 2>&1 &
-#   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.beeftv.public-watchdog.plist
+#   ./deploy/scripts/clarkwei-public-watchdog.sh                     # 前台跑（调试）
+#   nohup ./deploy/scripts/clarkwei-public-watchdog.sh >> /tmp/clarkwei-watchdog.log 2>&1 &
+#   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.clarkwei.public-watchdog.plist
 #
 # 日志约定：所有输出只写 stdout，由调用方重定向到日志文件。脚本内部不要再 tee 到
 # 同一个文件——launchd 的 StandardOutPath 与 tee 会各写一遍，每条日志都会出现两行。
 #
 # 环境变量（不设置则用当前线上值，保持不断线）：
-#   BEEFTV_BACKEND_DATA=/tmp/beeftv-e2e-data
-#   BEEFTV_BACKEND_PORT=18080  BEEFTV_WEB_PORT=13001  BEEFTV_PROXY_PORT=8198
-#   BEEFTV_PROXY_TOKEN=E2E_SMOKE_TOKEN_0123456789abcdef
-#   BEEFTV_EXTRA_CORS_ORIGINS=https://beeftv-web.vercel.app
+#   CLARKWEITV_BACKEND_DATA=/tmp/clarkwei-e2e-data
+#   CLARKWEITV_BACKEND_PORT=18080  CLARKWEITV_WEB_PORT=13001  CLARKWEITV_PROXY_PORT=8198
+#   CLARKWEITV_PROXY_TOKEN=E2E_SMOKE_TOKEN_0123456789abcdef
+#   CLARKWEITV_EXTRA_CORS_ORIGINS=https://beeftv-web.vercel.app
 set -u
 REPO_DIR="/Users/yahweh/Desktop/ai应用社/beeftv-web"
 # 工作目录绝不能放在 ~/Desktop 下。
 # launchd 起的进程受 TCC 限制，枚举 ~/Desktop 会**永久挂起**（不是报错）：
 # Python 启动时会把 cwd 放进 sys.path，import 任意第三方模块都要扫描这个目录，
 # 于是 `python -c "import fastapi"` 直接卡死，watchdog 只能打印"候选解释器不可用"。
-# 所以这里退到 HOME，所有运行时操作都在 ~/.local/share/beeftv 下进行。
+# 所以这里退到 HOME，所有运行时操作都在 ~/.local/share/clarkwei 下进行。
 cd "$HOME" || exit 1
 
 # 数据目录不能放在 /tmp：macOS 会定期清理 /tmp，之前 SQLite 库被清掉后
 # 所有账户消失，接口全部 401，前端表现为"永远卡在加载页"。
-# 现在固定放在 ~/.local/share/beeftv/data 下。
+# 现在固定放在 ~/.local/share/clarkwei/data 下。
 LEGACY_BACKEND_DATA="/tmp/beeftv-e2e-data"
-BACKEND_DATA="${BEEFTV_BACKEND_DATA:-$HOME/.local/share/beeftv/data}"
-BACKEND_PORT="${BEEFTV_BACKEND_PORT:-18080}"
-WEB_PORT="${BEEFTV_WEB_PORT:-13001}"
-PROXY_PORT="${BEEFTV_PROXY_PORT:-8198}"
-BEEFTV_PROXY_TOKEN="${BEEFTV_PROXY_TOKEN:-E2E_SMOKE_TOKEN_0123456789abcdef}"
+# 2026-11 的品牌改名把运行时目录从 beeftv 换成了 clarkwei。旧目录里可能还有
+# 唯一一份数据库 —— 不迁移就等于让用户的项目、画布、任务凭空消失。
+# 这里列出所有需要迁移的历史路径，ensure_backend() 按顺序挑第一个有库的搬过来。
+LEGACY_RUNTIME_DATA="$HOME/.local/share/beeftv/data"
+BACKEND_DATA="${CLARKWEITV_BACKEND_DATA:-${BEEFTV_BACKEND_DATA:-$HOME/.local/share/clarkwei/data}}"
+BACKEND_PORT="${CLARKWEITV_BACKEND_PORT:-${BEEFTV_BACKEND_PORT:-18080}}"
+WEB_PORT="${CLARKWEITV_WEB_PORT:-${BEEFTV_WEB_PORT:-13001}}"
+PROXY_PORT="${CLARKWEITV_PROXY_PORT:-${BEEFTV_PROXY_PORT:-8198}}"
+# 代理令牌：品牌改名把环境变量从 BEEFTV_PROXY_TOKEN 换成了 CLARKWEITV_PROXY_TOKEN。
+# 已有的 launchd plist 和 shell profile 里还是旧名字，不做回退的话代理会拿
+# 默认的冒烟令牌启动，线上所有 /v1/* 请求都会被判为未授权。
+CLARKWEITV_PROXY_TOKEN="${CLARKWEITV_PROXY_TOKEN:-${BEEFTV_PROXY_TOKEN:-E2E_SMOKE_TOKEN_0123456789abcdef}}"
 # Vercel 托管的前端是独立的源站，必须显式列入 CORS 白名单，否则后端会对
 # 带 Origin 的请求返回 403 "不允许的跨域来源"。
-BEEFTV_EXTRA_CORS_ORIGINS="${BEEFTV_EXTRA_CORS_ORIGINS:-https://beeftv-web.vercel.app,https://beeftv-web-clarkwei-101s-projects.vercel.app}"
-URL_FILE="/tmp/beeftv_public_url"
-TUNNEL_LOG="/tmp/beeftv-quick-tunnel-live.log"
-WATCHDOG_LOG="/tmp/beeftv-watchdog.log"
-BACKEND_LOG="/tmp/beeftv-backend-watchdog.log"
-PROXY_LOG="/tmp/beeftv-proxy-watchdog.log"
-SERVER_BIN="${BEEFTV_SERVER_BIN:-$HOME/.local/share/beeftv/beeftv-server}"
+CLARKWEITV_EXTRA_CORS_ORIGINS="${CLARKWEITV_EXTRA_CORS_ORIGINS:-${BEEFTV_EXTRA_CORS_ORIGINS:-https://beeftv-web.vercel.app,https://beeftv-web-clarkwei-101s-projects.vercel.app}}"
+URL_FILE="/tmp/clarkweitv_public_url"
+TUNNEL_LOG="/tmp/clarkwei-quick-tunnel-live.log"
+WATCHDOG_LOG="/tmp/clarkwei-watchdog.log"
+BACKEND_LOG="/tmp/clarkwei-backend-watchdog.log"
+PROXY_LOG="/tmp/clarkwei-proxy-watchdog.log"
+SERVER_BIN="${CLARKWEITV_SERVER_BIN:-${BEEFTV_SERVER_BIN:-$HOME/.local/share/clarkwei/clarkwei-server}}"
 # 后端二进制不能放在 /tmp：macOS 会定期清理 /tmp，之前二进制被清掉后
 # watchdog 想重建却读不到 ~/Desktop 下的仓库（launchd 进程受 TCC 限制），
 # 于是后端再也没起来过 —— 整站 API 全 404，而前端只表现为"卡在加载页"。
-# 现在二进制固定放在 ~/.local/share/beeftv 下，仓库读不到时继续用旧副本。
+# 现在二进制固定放在 ~/.local/share/clarkwei 下，仓库读不到时继续用旧副本。
 LEGACY_SERVER_BIN="/tmp/beeftv-server"
 CLOUDFLARED="${CLOUDFLARED:-/opt/homebrew/bin/cloudflared}"
 METRICS_ADDR="127.0.0.1:20244"
 # launchd 起的进程受 TCC 限制，读不到 ~/Desktop 下的仓库文件（Python 报
 # "can't open file: Operation not permitted"）。代理脚本因此放在 ~/.local 下
 # 运行，仓库里的改动由 sync_proxy_script() 尽力同步；同步失败时沿用旧副本。
-RUNTIME_DIR="$HOME/.local/share/beeftv"
-PROXY_SCRIPT="$RUNTIME_DIR/beeftv_proxy.py"
+RUNTIME_DIR="$HOME/.local/share/clarkwei"
+PROXY_SCRIPT="$RUNTIME_DIR/clarkwei_proxy.py"
+# 代理脚本的运行副本也换了名字。旧副本还在时优先沿用它 —— 新版脚本要等
+# 开发环境同步过才用，否则 launchd 重启代理时可能拉到没经过验证的副本。
+LEGACY_PROXY_SCRIPT="$HOME/__KEEP__runtime_dir__/beeftv_proxy.py"
 # 官方插件包同理：后端启动会扫描 <工作目录>/plugin-packages，而工作目录在
 # ~/Desktop 下时，launchd 起的进程读它会被 TCC 卡住（Go 的 open() 直接挂起，
 # 不是报错），后端永远起不来。插件包因此复制到 ~/.local 下并用
@@ -65,7 +75,7 @@ PLUGIN_DIR="$RUNTIME_DIR/plugin-packages"
 # catch-all 404，公网全部 404，而且看日志里的 cred-file 才发现。
 CLOUDFLARED_HOME="$RUNTIME_DIR/cloudflared-home"
 # 单实例锁：手工 nohup 的副本会和 launchd 的权威实例抢端口。
-LOCK_DIR="/tmp/beeftv-watchdog.lock"
+LOCK_DIR="/tmp/clarkwei-watchdog.lock"
 # 日志上限：超过这个大小就裁剪，只保留尾部。
 MAX_LOG_BYTES=$((20 * 1024 * 1024))
 
@@ -78,16 +88,16 @@ log() { echo "[$(date '+%m-%d %H:%M:%S')] $*" >&2; }
 # 并不可靠。
 #
 # 因此这里的策略是：launchd 上下文里**根本不碰仓库**，一律使用
-# ~/.local/share/beeftv 下的运行副本。仓库更新由开发环境手动同步
-# （scripts/sync-beeftv-runtime.sh），watchdog 只负责保证副本可用。
+# ~/.local/share/clarkwei 下的运行副本。仓库更新由开发环境手动同步
+# （scripts/sync-clarkwei-runtime.sh），watchdog 只负责保证副本可用。
 #
-# 需要在开发环境同步时，设置 BEEFTV_ALLOW_REPO_SYNC=1 打开这条路径。
+# 需要在开发环境同步时，设置 CLARKWEITV_ALLOW_REPO_SYNC=1 打开这条路径。
 REPO_READ_TIMEOUT="${REPO_READ_TIMEOUT:-8}"
-ALLOW_REPO_SYNC="${BEEFTV_ALLOW_REPO_SYNC:-0}"
+ALLOW_REPO_SYNC="${CLARKWEITV_ALLOW_REPO_SYNC:-0}"
 
 # repo_read <命令...>：执行一条会访问仓库的命令。
 # 默认直接拒绝（TCC 下访问仓库会挂起，alarm 也救不回来）；
-# 只有显式打开 BEEFTV_ALLOW_REPO_SYNC 时才真的执行，并套上超时保护。
+# 只有显式打开 CLARKWEITV_ALLOW_REPO_SYNC 时才真的执行，并套上超时保护。
 repo_read() {
   if [ "$ALLOW_REPO_SYNC" != "1" ]; then
     return 1
@@ -200,7 +210,7 @@ ensure_backend() {
 
   if [ ! -x "$SERVER_BIN" ]; then
     # launchd 上下文访问 ~/Desktop 下的仓库会挂起，不能在这里现场编译。
-    # 二进制必须在开发环境构建好并放到 ~/.local/share/beeftv/beeftv-server。
+    # 二进制必须在开发环境构建好并放到 ~/.local/share/clarkwei/clarkwei-server。
     # 仅当显式打开仓库访问时才尝试现场构建。
     if [ "$ALLOW_REPO_SYNC" = "1" ] \
        && repo_read env -C "$REPO_DIR/backend" PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -213,11 +223,18 @@ ensure_backend() {
   fi
   # 旧版本把数据目录放在 /tmp，macOS 清理后账户全丢。这里做一次迁移：
   # 旧目录里还有库就搬过来，避免升级后所有用户被当成未注册。
-  if [ ! -f "$BACKEND_DATA/open_ai_canvas.db" ] && [ -f "$LEGACY_BACKEND_DATA/open_ai_canvas.db" ]; then
-    mkdir -p "$BACKEND_DATA" 2>/dev/null || true
-    cp -R "$LEGACY_BACKEND_DATA/." "$BACKEND_DATA/" 2>/dev/null \
-      && log "数据目录已从 $LEGACY_BACKEND_DATA 迁移到 $BACKEND_DATA"
-  fi
+  #
+  # 2026-11 品牌改名把运行时目录从 ~/.local/share/beeftv 换到
+  # ~/.local/share/clarkwei。旧目录里往往存着唯一一份数据库，不迁移就等于
+  # 让用户的项目、画布、任务凭空消失 —— 所以两个历史路径都要检查。
+  for legacy_dir in "$LEGACY_BACKEND_DATA" "$LEGACY_RUNTIME_DATA"; do
+    if [ ! -f "$BACKEND_DATA/open_ai_canvas.db" ] && [ -f "$legacy_dir/open_ai_canvas.db" ]; then
+      mkdir -p "$BACKEND_DATA" 2>/dev/null || true
+      cp -R "$legacy_dir/." "$BACKEND_DATA/" 2>/dev/null \
+        && log "数据目录已从 $legacy_dir 迁移到 $BACKEND_DATA"
+      break
+    fi
+  done
   mkdir -p "$BACKEND_DATA"
   if ! sync_plugin_packages; then
     log "官方插件目录不可用（$PLUGIN_DIR）；请在普通终端执行：cp -R \"$REPO_DIR/plugin-packages\" \"$PLUGIN_DIR\""
@@ -226,8 +243,8 @@ ensure_backend() {
   # 注意：保持与线上进程一致的 env（注册开、token 一致），避免踢掉现有用户。
   # 工作目录必须是 RUNTIME_DIR：留在 ~/Desktop 下时后端启动会卡在插件目录扫描上。
   # 必须用 exec 收尾：`( ... & )` 会让 bash 再 fork 一个辅助子 shell，
-  # 那个子 shell 继承脚本的 argv（"/bin/bash .../beeftv-public-watchdog.sh"），
-  # 于是 pgrep -f beeftv-public-watchdog.sh 会把它当成第二个 watchdog 实例，
+  # 那个子 shell 继承脚本的 argv（"/bin/bash .../clarkwei-public-watchdog.sh"），
+  # 于是 pgrep -f clarkwei-public-watchdog.sh 会把它当成第二个 watchdog 实例，
   # 单实例判断随之失灵。exec 之后该进程直接变成后端，argv 里不再有脚本名。
   (
     cd "$RUNTIME_DIR" || exit 1
@@ -237,10 +254,10 @@ ensure_backend() {
       CANVAS_REGISTRATION_ENABLED=true \
       CANVAS_ALLOW_PRIVATE_UPSTREAMS=false \
       CANVAS_ALLOWED_PRIVATE_UPSTREAM_HOSTS="127.0.0.1,localhost,192.168.1.193" \
-      CANVAS_CORS_ORIGINS="http://127.0.0.1:3000,$(cat "$URL_FILE" 2>/dev/null),${BEEFTV_EXTRA_CORS_ORIGINS:-}" \
+      CANVAS_CORS_ORIGINS="http://127.0.0.1:3000,$(cat "$URL_FILE" 2>/dev/null),${CLARKWEITV_EXTRA_CORS_ORIGINS:-}" \
       CANVAS_BACKEND_ADDR=":$BACKEND_PORT" \
       CANVAS_OFFICIAL_PLUGIN_DIR="$PLUGIN_DIR" \
-      BEEFTV_PROXY_TOKEN="$BEEFTV_PROXY_TOKEN" \
+      CLARKWEITV_PROXY_TOKEN="$CLARKWEITV_PROXY_TOKEN" \
       nohup "$SERVER_BIN" >>"$BACKEND_LOG" 2>&1 </dev/null
   ) &
   # launchd 上下文里后端冷启动实测约 35 秒（要扫数据目录、迁移旧数据、打开 SQLite WAL），
@@ -259,7 +276,7 @@ ensure_backend() {
 sync_plugin_packages() {
   mkdir -p "$PLUGIN_DIR" 2>/dev/null || return 1
   # 运行副本已存在就直接用：launchd 上下文访问 ~/Desktop 下的仓库会挂起。
-  if ls "$PLUGIN_DIR"/*.beeftv-plugin >/dev/null 2>&1; then
+  if ls "$PLUGIN_DIR"/*.clarkwei-plugin >/dev/null 2>&1; then
     if [ "$ALLOW_REPO_SYNC" = "1" ]; then
       repo_read cp -R "$REPO_DIR/plugin-packages/." "$PLUGIN_DIR/" 2>/dev/null || true
     fi
@@ -268,7 +285,7 @@ sync_plugin_packages() {
   # 运行副本缺失时才需要从仓库复制。
   repo_read cp -R "$REPO_DIR/plugin-packages/." "$PLUGIN_DIR/" 2>/dev/null || return 1
   log "官方插件包已同步到 $PLUGIN_DIR"
-  ls "$PLUGIN_DIR"/*.beeftv-plugin >/dev/null 2>&1
+  ls "$PLUGIN_DIR"/*.clarkwei-plugin >/dev/null 2>&1
 }
 
 # ─── 代理 ───
@@ -281,16 +298,23 @@ sync_proxy_script() {
   if [ -f "$PROXY_SCRIPT" ]; then
     if [ "$ALLOW_REPO_SYNC" = "1" ]; then
       # 只在内容不同时复制，避免每次重启都改 mtime。
-      if ! repo_read cmp -s "$REPO_DIR/beeftv_proxy.py" "$PROXY_SCRIPT"; then
-        repo_read cp -f "$REPO_DIR/beeftv_proxy.py" "$PROXY_SCRIPT" 2>/dev/null \
+      if ! repo_read cmp -s "$REPO_DIR/clarkwei_proxy.py" "$PROXY_SCRIPT"; then
+        repo_read cp -f "$REPO_DIR/clarkwei_proxy.py" "$PROXY_SCRIPT" 2>/dev/null \
           || { log "代理脚本同步失败（沿用旧副本）"; return 0; }
         log "代理脚本已同步到 $PROXY_SCRIPT"
       fi
     fi
     return 0
   fi
+  # 品牌改名后新路径还没有副本，但旧路径下有一份在跑的。直接沿用旧副本，
+  # 不要在 launchd 上下文里读仓库（会挂起）。
+  if [ -f "$LEGACY_PROXY_SCRIPT" ]; then
+    cp -f "$LEGACY_PROXY_SCRIPT" "$PROXY_SCRIPT" 2>/dev/null \
+      && log "代理脚本已从 $LEGACY_PROXY_SCRIPT 迁移到 $PROXY_SCRIPT"
+    return 0
+  fi
   # 运行副本缺失时才需要从仓库复制。
-  repo_read cp -f "$REPO_DIR/beeftv_proxy.py" "$PROXY_SCRIPT" 2>/dev/null || return 1
+  repo_read cp -f "$REPO_DIR/clarkwei_proxy.py" "$PROXY_SCRIPT" 2>/dev/null || return 1
   return 0
 }
 
@@ -309,7 +333,7 @@ pick_proxy_python() {
   local py
   py=$(
     cd "$RUNTIME_DIR" 2>/dev/null || exit 1
-    for candidate in "${BEEFTV_PROXY_PYTHON:-}" "$HOME/.local/bin/python3" "/usr/local/bin/python3" "/opt/homebrew/bin/python3"; do
+    for candidate in "${CLARKWEITV_PROXY_PYTHON:-}" "$HOME/.local/bin/python3" "/usr/local/bin/python3" "/opt/homebrew/bin/python3"; do
       [ -n "$candidate" ] || continue
       [ -x "$candidate" ] || continue
       if "$candidate" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
@@ -360,9 +384,9 @@ ensure_proxy() {
   # launchd 给的 PATH 只有系统目录，Homebrew 的 ffmpeg/ffprobe 不在其中；
   # 代理内部也会自己兜底，但这里补上 PATH 能让所有外部工具都能被找到。
   PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-  BEEFTV_PROXY_LISTEN=0.0.0.0 \
-  BEEFTV_PROXY_PORT="$PROXY_PORT" \
-  BEEFTV_PROXY_TOKEN="$BEEFTV_PROXY_TOKEN" \
+  CLARKWEITV_PROXY_LISTEN=0.0.0.0 \
+  CLARKWEITV_PROXY_PORT="$PROXY_PORT" \
+  CLARKWEITV_PROXY_TOKEN="$CLARKWEITV_PROXY_TOKEN" \
     nohup "$py" "$PROXY_SCRIPT" >>"$PROXY_LOG" 2>&1 </dev/null &
   # 不回到仓库目录：留在 RUNTIME_DIR，避免后续步骤把 ~/Desktop 传给出生的进程。
   for _ in $(seq 1 15); do
@@ -377,7 +401,7 @@ ensure_proxy() {
 
 # ─── Web ───
 # launchd 上下文读不到 ~/Desktop 下的仓库，所以 Web 层不能靠仓库里的 vite。
-# 做法是：构建产物同步到 ~/.local/share/beeftv/web，用独立 nginx 托管静态资源并把
+# 做法是：构建产物同步到 ~/.local/share/clarkwei/web，用独立 nginx 托管静态资源并把
 # /api 反代到本机后端；仓库读不到时沿用上一份已构建的副本。
 NGINX_BIN="${NGINX_BIN:-/opt/homebrew/bin/nginx}"
 NGINX_DIR="$RUNTIME_DIR/nginx"
@@ -469,7 +493,7 @@ ensure_web() {
       cd "$REPO_DIR/web" || exit 1
       exec env VITE_API_PROXY_TARGET="http://127.0.0.1:$BACKEND_PORT" \
         nohup node ./node_modules/.bin/vite --host 0.0.0.0 --port "$WEB_PORT" \
-        >>"/tmp/beeftv-web-watchdog.log" 2>&1
+        >>"/tmp/clarkwei-web-watchdog.log" 2>&1
     ) &
     for _ in $(seq 1 15); do
       sleep 3
@@ -565,9 +589,9 @@ fi
 log "watchdog 启动 (backend:$BACKEND_PORT web:$WEB_PORT proxy:$PROXY_PORT)"
 log "当前公网: $(current_url)"
 # 防止 Mac 休眠导致断线（用户要求不断线）
-if [ ! -f /tmp/beeftv-caffeinate.pid ] || ! kill -0 "$(cat /tmp/beeftv-caffeinate.pid 2>/dev/null)" 2>/dev/null; then
+if [ ! -f /tmp/clarkwei-caffeinate.pid ] || ! kill -0 "$(cat /tmp/clarkwei-caffeinate.pid 2>/dev/null)" 2>/dev/null; then
   nohup caffeinate -dims -w $$ >/dev/null 2>&1 &
-  echo $! > /tmp/beeftv-caffeinate.pid
+  echo $! > /tmp/clarkwei-caffeinate.pid
   log "caffeinate 已启动（防休眠断线）"
 fi
 

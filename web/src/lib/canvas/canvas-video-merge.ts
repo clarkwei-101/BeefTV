@@ -7,7 +7,7 @@ export type MergeVideoProgress = CanvasFFmpegProgress;
 
 // ffmpeg 只在用户明确合并视频时加载，避免把 wasm 和 worker 放进画布首屏包体。
 export async function loadFFmpeg(onProgress?: (progress: MergeVideoProgress) => void) {
-    if (typeof __BEEFTV_HEAVY_MEDIA_ENABLED__ !== "undefined" && !__BEEFTV_HEAVY_MEDIA_ENABLED__) {
+    if (typeof __CLARKWEITV_HEAVY_MEDIA_ENABLED__ !== "undefined" && !__CLARKWEITV_HEAVY_MEDIA_ENABLED__) {
         throw new Error("精简版未包含 FFmpeg 本地媒体工具；请安装完整媒体包或使用模型生成与原素材编排");
     }
     return prewarmFFmpeg(onProgress);

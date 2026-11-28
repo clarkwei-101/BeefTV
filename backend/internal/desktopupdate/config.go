@@ -16,17 +16,20 @@ var (
 )
 
 const (
-	helperFlag     = "--beeftv-update-helper"
-	appBundleName  = "BeefTV.app"
-	windowsExeName = "BeefTV.exe"
+	helperFlag     = "--clarkwei-update-helper"
+	appBundleName  = "clarkweiTV.app"
+	windowsExeName = "clarkweiTV.exe"
 	pluginDirName  = "plugin-packages"
 	// 随包 CLI：外部 Agent 的接入入口，升级包里必须带上，否则升级一次就断了接入。
 	// 它必须待在自己的 cli 目录里：macOS 与 Windows 的文件名都不分大小写，
-	// beeftv 直接放在主程序旁边会和 BeefTV / BeefTV.exe 撞成同一个文件。
+	// clarkwei 直接放在主程序旁边会和 clarkweiTV / clarkweiTV.exe 撞成同一个文件。
 	cliDirName      = "cli"
-	darwinCLIName   = "beeftv"
-	windowsCLIName  = "beeftv.exe"
-	pluginExtension = ".beeftv-plugin"
+	darwinCLIName   = "clarkwei"
+	windowsCLIName  = "clarkwei.exe"
+	pluginExtension = ".clarkwei-plugin"
+	// 改名前打包的更新包里插件仍是旧扩展名，布局校验必须同时接受，否则
+	// 旧包升级会被判成"更新包缺少官方插件"而直接失败。
+	legacyPluginExtension = ".beeftv-plugin"
 	payloadSchema   = 1
 	maxFeedBytes    = 1 << 20
 	maxRedirects    = 8
